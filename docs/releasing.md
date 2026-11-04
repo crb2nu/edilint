@@ -64,8 +64,20 @@ platform. The container and other native OS checks run in GitHub CI.
    into a section such as `## [0.4.0] - YYYY-MM-DD`, using the actual release
    date. Keep an Unreleased section for future changes. Merge this change
    through the normal feature/MR checks.
+
+   The same merge request moves every README version pin and the `version`
+   input default in `action.yml` to the new tag. `action-smoke` is not a
+   publication gate; only the `ci.yml` push run for the exact commit is.
+   Any smoke job that installs that default cannot pass until the tag's
+   assets exist, so prove the Action after publication (step 4).
 2. Wait for the resulting main commit's GitLab pipeline and GitHub `ci`
    workflow, including `release ready`, to succeed. Record that commit SHA.
+
+   When a hosted runner never picks up a job, GitHub ends it after about
+   fifteen minutes ("not acquired by Runner of type hosted"). Re-run the
+   failed jobs with `gh run rerun <run-id> --failed`: the eligibility check
+   reads the run, so a later green attempt of the same run qualifies. A job
+   that runs and fails is a real failure and blocks the tag.
 3. From a clean checkout, fetch main and tags, create an annotated version tag
    at that exact SHA, and push **only that tag** to the canonical remote:
 
@@ -79,6 +91,9 @@ platform. The container and other native OS checks run in GitHub CI.
 4. Wait for the GitLab tag pipeline, its tag-only mirror job, and the GitHub
    `release` workflow. Verify the GitHub release notes and six archives plus
    checksums, and the versioned image at `ghcr.io/crb2nu/edilint:0.4.0`.
+   Then re-run the prep commit's `action-smoke` run on main
+   (`gh run rerun <run-id> -R crb2nu/edilint`) so the Action's default
+   `version` is proven against the published tag.
 
 Publication is serialized across versions. GoReleaser rebuilds from the same
 tag/configuration after rehearsal and publishes the GitHub release, GHCR
