@@ -384,7 +384,11 @@ known.
   run on the tag; then update Current Status above. The `chore(release):
   prepare v0.6.0` merge request did the CHANGELOG, README, `action.yml` and
   Current Status steps on 2026-11-04; the tag and the publication checks
-  follow Releasing.
+  follow Releasing. Published 2026-11-04: merge `be922860` (GitLab !43), tag
+  pipeline 37683, GitHub `release` run 41888060592 (release `v0.6.0` is
+  `latest`, eight assets), tap commit `89b1703e`, and `action-smoke` green on
+  the tag (run 41888060299) and on main after a re-run (run 41859928358);
+  `brew style` on the rendered cask reports only `Cask/ZapNotRequired`.
 - [ ] **Derive the Action's default `version` from its own ref in
   `action.yml`** — `action.yml` pins `default: v0.6.0`, so every release must
   bump it in the release-prep merge request, and the mirror's `action-smoke`
