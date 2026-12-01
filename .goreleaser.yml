@@ -119,10 +119,10 @@ homebrew_casks:
     # install_steps renders Homebrew's declarative `postflight_steps` stanza;
     # the legacy `install` hook rendered a Ruby `postflight` block, which
     # Homebrew's Cask/InstallSteps cop rejects since 2026-10 (brew PR 23366)
-    # and which failed the tap's own `brew style` on the 0.5.0 cask. Homebrew
-    # master also rejects the `# No zap stanza required` comment this version
-    # renders (Cask/ZapNotRequired); GoReleaser main renders `zap :not_required`
-    # but no stable release carries it yet (ROADMAP.md, Now).
+    # and which failed the tap's own `brew style` on the 0.5.0 cask. With no
+    # zap configured, GoReleaser v2.20 renders `zap :not_required`, which
+    # Homebrew's Cask/ZapNotRequired cop requires; v2.19 rendered a
+    # `# No zap stanza required` comment that the cop rejects.
     hooks:
       post:
         install_steps: |
