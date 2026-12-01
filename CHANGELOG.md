@@ -8,6 +8,8 @@ from its first tag.
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-01
+
 ### Added
 
 - `EL7010` (`edifact.duplicate-control-reference`) reports a repeated EDIFACT
