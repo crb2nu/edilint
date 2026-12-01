@@ -65,11 +65,12 @@ platform. The container and other native OS checks run in GitHub CI.
    date. Keep an Unreleased section for future changes. Merge this change
    through the normal feature/MR checks.
 
-   The same merge request moves every README version pin and the `version`
-   input default in `action.yml` to the new tag. `action-smoke` is not a
-   publication gate; only the `ci.yml` push run for the exact commit is.
-   Any smoke job that installs that default cannot pass until the tag's
-   assets exist, so prove the Action after publication (step 4).
+   The same merge request moves every README version pin to the new tag.
+   It does not edit `action.yml`: left empty, its `version` input installs
+   the ref named in the `uses:` line. `action-smoke` is not a publication
+   gate; only the `ci.yml` push run for the exact commit is. On main it
+   builds the Action from source, and its `released` job, which installs a
+   tag through the Action, runs only on tag pushes (step 4).
 2. Wait for the resulting main commit's GitLab pipeline and GitHub `ci`
    workflow, including `release ready`, to succeed. Record that commit SHA.
 
@@ -91,9 +92,8 @@ platform. The container and other native OS checks run in GitHub CI.
 4. Wait for the GitLab tag pipeline, its tag-only mirror job, and the GitHub
    `release` workflow. Verify the GitHub release notes and six archives plus
    checksums, and the versioned image at `ghcr.io/crb2nu/edilint:0.4.0`.
-   Then re-run the prep commit's `action-smoke` run on main
-   (`gh run rerun <run-id> -R crb2nu/edilint`) so the Action's default
-   `version` is proven against the published tag.
+   Then confirm the tag's own `action-smoke` run, whose `released` job
+   installs the tag through the Action.
 
 Publication is serialized across versions. GoReleaser rebuilds from the same
 tag/configuration after rehearsal and publishes the GitHub release, GHCR

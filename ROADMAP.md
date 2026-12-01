@@ -1,6 +1,6 @@
 # edilint Roadmap — swarm spec (2026-08-01)
 
-> Last Updated: 2026-11-05
+> Last Updated: 2026-12-01
 > Tier: 1 (see workspace AGENTS.md "Portfolio Tiers")
 > Tracking: [open issues](https://github.com/crb2nu/edilint/issues) — none on 2026-10-31; the Now list below is the backlog. Mills reads only GitLab issues on libs/edilint labeled `mills-eligible`, never GitHub.
 
@@ -13,6 +13,8 @@ and are non-negotiable.
 The latest published release is `v0.6.0` (2026-11-04, America/New_York).
 Install with `go install github.com/crb2nu/edilint/cmd/edilint@v0.6.0`, or use
 its [release archives](https://github.com/crb2nu/edilint/releases/tag/v0.6.0).
+`v0.7.0` is prepared on main (CHANGELOG dated 2026-12-01) and is published
+when the maintainer pushes its tag.
 
 On 2026-11-03 `.gitlab-ci.yml` gained its first `workflow:` block (GitLab
 !38): push pipelines on Mills' `mills-mq/` train refs are refused, so a
@@ -57,6 +59,25 @@ dated the CHANGELOG section, moved every README version pin and the Action's
 default `version` input to `v0.6.0`, and updated this status; the tag and the
 publication checks follow [Releasing](docs/releasing.md).
 
+Version `v0.7.0` adds rule `EL7010` for repeated EDIFACT UNB-5, UNG-5 and
+UNH-1 references within their scope (GitLab !53, `d3c04b07`, 2026-11-26).
+It widens `EL3011` to empty GS06 and ST02 control numbers (GitLab !52,
+`1785223d`, 2026-11-26) and `EL7008` to interchanges that mix UNG groups
+with ungrouped messages (GitLab !51, `9110187c`, 2026-11-26). It fixes
+`EL7006` so it reports an empty UNG-5 or UNH-1 reference (GitLab !49,
+`513da5e7`, 2026-11-25). The Action now installs the ref in its `uses:`
+line when `version` is empty (GitLab !50, `873d7031`, 2026-11-25). It also
+accepts `version: source`, `action-smoke` builds from source on main, and
+`make fuzz` retries a starved target once (GitLab !44, `c789867e`,
+2026-11-04). CI and release builds move to Go 1.26.11 for GO-2026-6859
+(GitLab !48, `d6394b7d`, 2026-11-11), and releases build with GoReleaser
+v2.20.3, which renders the cask's `zap :not_required` (GitLab !54,
+`e3a2aa2a`, 2026-12-01). The `chore(release): prepare v0.7.0` merge
+request dated the CHANGELOG section, moved every README version pin to
+`v0.7.0` and updated this status. It left `action.yml` alone, which is what
+!50 was for. The tag and the publication checks follow
+[Releasing](docs/releasing.md).
+
 `git log` records merged workstreams B (rule system foundation), A (HL7v2 batch
 and EDIFACT envelope coverage), C (SARIF, JUnit, and GitHub annotation outputs),
 and D (release engineering), completing v0.2, and E (`fmt` + `fix`, !2), F
@@ -85,8 +106,8 @@ The MCP server (workstream I) is wired into the workspace's loom MCP registry
 as `edilint` (`lint_file`, `lint_text`, `list_rules`, `explain_rule`, all
 auto-allowed, run from the installed binary), so coding agents in this
 workspace lint interchange files without shelling out. fi-fhir's CI lints its
-X12 fixture corpus with edilint on every merge request (`lint:edi` pinned to
-v0.3.0, `lint:edi-fixtures` to v0.1.0). The Homebrew cask publishes to
+X12 fixture corpus with edilint on every merge request (`lint:edi` and
+`lint:edi-fixtures` both pinned to v0.5.0 since fi-fhir !289). The Homebrew cask publishes to
 `crb2nu/homebrew-tap` from the release workflow, and the tap's own CI installs
 the cask on macOS 15 (arm64 and Intel) on every cask push. The 0.5.0 cask push
 (tap commit `21e3f804`) failed that CI's arm64 `brew style` step: Homebrew's
@@ -96,8 +117,11 @@ checksums match and `brew install` never runs the style check. GitLab !37
 moved GoReleaser to v2.19.0 and the hook to `hooks.post.install_steps`,
 which renders `postflight_steps`, and the tap's 0.5.0 cask was hand-migrated
 to the same stanza (tap PR #2), so the next cask push renders the stanza the
-tap already carries. The README documents every install channel since
-GitLab !41.
+tap already carries. GitLab !54 moved GoReleaser to v2.20.3, whose cask
+says `zap :not_required` where v2.19.0 wrote the `# No zap stanza required`
+comment that Homebrew's `Cask/ZapNotRequired` cop rejects; the tap's 0.6.0
+cask still carries that comment until the 0.7.0 push regenerates it. The
+README documents every install channel since GitLab !41.
 
 The release pipeline now rehearses six platform archives and a multi-platform
 container after merges, scans reachable vulnerabilities with a patched Go
@@ -198,6 +222,23 @@ The riskiest assumption is that structural examples are sufficient for users'
 test pipelines. Keep the initial templates narrow and gather real use cases
 before adding message types or guide-specific behavior.
 
+Evidence from the first real consumer now exists: fi-fhir !299 (merge
+`25277743`, 2026-11-04, row `bl-fifhir-edi-fixtures-from-edilint-gen-202611`).
+fi-fhir committed v0.5.0 `gen` output as `testdata/edi/837p_gen_25.edi` (25
+claims) and `835_gen_10.edi` (10 claims), plus four 837P `--defect` files
+(EL3005 to EL3008) under `testdata/edi/defects/`. Table-driven tests in
+`internal/parser/edi/fixtures_test.go` cover them. The clean files parse
+with no warnings and the expected CLM and CLP counts, so structural fixtures
+were enough for its envelope and claim-count tests. All four defect files
+parse with no error or warning: fi-fhir's parser checks neither trailer counts
+nor control-number matches. The test records that as a finding and does not
+fix it, so the defect fixtures exposed a real gap in a consumer. fi-fhir
+generated no 835 defect files, because both formats share its envelope
+parser. Neither the merge request nor its tests ask for another message type
+or for guide-specific content. The merge request gives no verdict in words;
+this reading comes from the committed files and tests. fi-fhir issue #15
+(test data organization) is still open.
+
 The follow-up [#17](https://github.com/crb2nu/edilint/issues/17) adds intentional
 envelope defects through repeatable `--defect ID` and `GenerateOptions.Defects`:
 X12 EL3005–EL3008 and HL7v2 EL6003–EL6004. Each selection produces exactly one
@@ -245,9 +286,12 @@ the recount caution and repairs never synthesize missing segments.
   Room draft plan for this line has existed since 2026-10-30 (an X12 834
   generator with the shared envelope defects, two slices, intent `draft`,
   spun from an operator-written brief; see Mills posture for why it should
-  not be approved as spun). It stays unscheduled until the v0.5 section's
-  riskiest assumption has evidence from a real consumer, which is the fi-fhir
-  fixtures item in Now.
+  not be approved as spun). It was held until the v0.5 section's riskiest
+  assumption had evidence from a real consumer. That evidence now exists
+  (fi-fhir !299, see the v0.5 section). Structural 837P and 835 fixtures
+  served fi-fhir's parser tests, and fi-fhir asked for no further message
+  type. Whether that justifies an 834 generator is the maintainer's
+  decision, and the entry stays unscheduled until it is made.
 - Community rule packs (versioned YAML rules for shop-specific conventions).
 - NCPDP batch structure checks (licensing review first).
 
@@ -279,7 +323,9 @@ v1.0 exit evidence, and cutting `v0.6.0` once the three rows have landed
 item). Kill-test for the lane itself: the first row merges through the train
 on an `api`-source proof; if it escalates on the devbox or the
 protected-path hold instead, the other two are held until the cause is
-known.
+known. Both evidence gates have since cleared: the fi-fhir fixtures row
+reported (fi-fhir !299, see the v0.5 section), and GoReleaser v2.20.3
+landed as GitLab !54.
 
 - [x] **Move `.github/workflows/ci.yml`, `.github/workflows/release.yml` and
   `docs/releasing.md` to GoReleaser v2.20.0 once it ships, for `zap
@@ -337,7 +383,7 @@ known.
   mirrors. Both command lines, run with the v0.5.0 binary, report the
   seven-file corpus clean, so the bump changed no finding; growing the
   corpus stays with the fixtures item below.
-- [ ] **Generate fi-fhir's EDI fixtures with `edilint gen 837p` and `gen 835
+- [x] **Generate fi-fhir's EDI fixtures with `edilint gen 837p` and `gen 835
   --defect`** — in the fi-fhir lane as
   `bl-fifhir-edi-fixtures-from-edilint-gen-202611` (posted 2026-11-03), whose
   merge request reports back whether the fixtures sufficed. fi-fhir's
@@ -345,7 +391,14 @@ known.
   `--defect` can supply deterministic pass and fail fixtures for its
   `internal/parser/edi` tests (fi-fhir issue #15). The first real consumer of
   the generator, and the evidence the v0.5 section's riskiest assumption asks
-  for; it gates any further message type (see Exploration).
+  for; it gates any further message type (see Exploration). Done on the
+  consumer side as fi-fhir !299 (merge `25277743`, 2026-11-04):
+  `testdata/edi/837p_gen_25.edi`, `835_gen_10.edi` and four 837P defect
+  files in `testdata/edi/defects/`, with table-driven tests in
+  `internal/parser/edi/fixtures_test.go`. The structural fixtures were enough
+  for its parser tests: the clean files parse with no warnings and the right
+  claim counts. All four defects parse with no diagnostic, which the tests
+  record as a parser finding. The v0.5 section has the detail.
 - [x] **Document every install channel in `README.md` (pinned `go install`,
   Homebrew, release archives, GHCR) and pin the pre-commit example** — in the
   lane as `bl-edilint-install-channels-readme-202611` (posted 2026-11-03).
@@ -402,7 +455,7 @@ known.
   `latest`, eight assets), tap commit `89b1703e`, and `action-smoke` green on
   the tag (run 41888060299) and on main after a re-run (run 41859928358);
   `brew style` on the rendered cask reports only `Cask/ZapNotRequired`.
-- [ ] **Derive the Action's default `version` from its own ref in
+- [x] **Derive the Action's default `version` from its own ref in
   `action.yml`** — `action.yml` pins `default: v0.6.0`, so every release must
   bump it in the release-prep merge request, and the mirror's `action-smoke`
   run on that prep merge commit is red until the tag exists (`go install` of
@@ -413,7 +466,29 @@ known.
   explicit `version`. Owns `action.yml`, `.github/workflows/action-smoke.yml`
   and the README's Actions paragraph. Accept: a tag push's smoke run installs
   the tagged version with no `version` input, and the prep merge request for
-  the following release touches no `action.yml` line.
+  the following release touches no `action.yml` line. Merged as GitLab !50
+  (`873d7031`, 2026-11-25, row
+  `bl-edilint-action-version-from-action-ref-202611`). The `v0.7.0` prep
+  merge request touches no `action.yml` line. The smoke workflow's `released`
+  job passes `version: ${{ github.ref_name }}` because the ref under
+  `uses: ./` is empty, so the no-input fallback is proven only by a workflow
+  that uses `crb2nu/edilint@v0.7.0` once that tag exists.
+- [x] **Four envelope-rule rows through the Mills lane** (2026-11-25 and
+  2026-11-26, UTC), recorded in the 0.7.0 CHANGELOG: GitLab !49 (`513da5e7`,
+  `bl-edilint-edifact-empty-group-message-reference-202611`): `EL7006`
+  reports an empty UNG-5 or UNH-1 reference. !51 (`9110187c`,
+  `bl-edilint-edifact-mixed-groups-messages-202611`): `EL7008` reports an
+  interchange that mixes UNG groups with ungrouped UNH messages. !52
+  (`1785223d`, `bl-edilint-x12-empty-gs06-st02-control-number-202611`):
+  `EL3011` reports an empty GS06 or ST02. !53 (`d3c04b07`,
+  `bl-edilint-edifact-duplicate-control-reference-202611`): the new rule
+  `EL7010` reports repeated UNB-5, UNG-5 or UNH-1 references.
+- [ ] **Push the annotated `v0.7.0` tag to `origin` per `docs/releasing.md`**
+  — maintainer work. Prepared by the `chore(release): prepare v0.7.0` merge
+  request (CHANGELOG dated 2026-12-01, README pins at `v0.7.0`). Tag that
+  merge request's exact merge commit once its GitLab main pipeline and GitHub
+  `ci` run, including `release ready`, are green. Re-date the CHANGELOG
+  section and the Current Status line first if the tag lands on a later day.
 - [ ] **v1.0 exit evidence** — a listing on awesome-edi, one factual
   announcement (the field guide is a long-form post on flexinfer.ai; whether
   it counts is the maintainer's call), and one documented pre-send catch.
