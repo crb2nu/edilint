@@ -45,6 +45,11 @@ from its first tag.
   deadline exceeded` without a failing input, which is what a starved CI
   runner produces at the `-fuzztime` boundary; a real crasher still fails
   the first time.
+- The release builds with GoReleaser v2.20.3. With no zap stanza configured,
+  the generated Homebrew cask now says `zap :not_required` instead of the
+  `# No zap stanza required` comment v2.19.0 rendered, which Homebrew's
+  `Cask/ZapNotRequired` cop rejects in `brew style`. v2.20.3 also escapes the
+  snapshot version in generated Homebrew files (GHSA-qx28-5g8c-9fw6).
 
 ### Fixed
 

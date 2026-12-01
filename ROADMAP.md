@@ -281,7 +281,7 @@ on an `api`-source proof; if it escalates on the devbox or the
 protected-path hold instead, the other two are held until the cause is
 known.
 
-- [ ] **Move `.github/workflows/ci.yml`, `.github/workflows/release.yml` and
+- [x] **Move `.github/workflows/ci.yml`, `.github/workflows/release.yml` and
   `docs/releasing.md` to GoReleaser v2.20.0 once it ships, for `zap
   :not_required`** — Homebrew master (7.0.11
   on 2026-11-01) adds `Cask/ZapNotRequired`, which rejects the `# No zap
@@ -296,7 +296,17 @@ known.
   snapshot rehearsal and `brew style` the rendered cask against Homebrew
   master (`brew update --force` inside a `homebrew/brew` container reaches
   it; the Docker Hub image itself is stuck at 4.6.20). Owns only those four
-  files.
+  files. Done in GitLab !54 (2026-12-01) with v2.20.3, the newest v2.20.x
+  (2026-11-20; it also fixes GHSA-qx28-5g8c-9fw6, an unescaped snapshot
+  version in generated Homebrew files). The release notes from v2.19.0 to
+  v2.20.3 add no deprecation or default that touches `.goreleaser.yml`, so
+  only its zap comment changed. Under Go 1.26.11, `goreleaser check`, the
+  snapshot rehearsal and `releasecheck artifacts` passed, and the rendered
+  cask ends in `zap :not_required`. In a `homebrew/brew` container, `brew
+  style` reported no offenses on that cask at Homebrew 7.0.18 (what `brew
+  update --force` reaches: the latest tag, not the branch head) and at the
+  head of Homebrew's `main` branch (`7196f3c`, 2026-12-01), while the tap's
+  v0.6.0 cask still showed `Cask/ZapNotRequired` at both.
 - [x] **Make `fix`'s BOM strip idempotent** — `Fix` removes one leading UTF-8
   byte order mark per pass (`stripBOM` in `fix.go`, `splitBOM` in
   `edilint.go`), so a file that starts with two marks needs two passes. That
