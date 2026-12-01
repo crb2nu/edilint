@@ -10,11 +10,9 @@ and are non-negotiable.
 
 ## Current Status
 
-The latest published release is `v0.6.0` (2026-11-04, America/New_York).
-Install with `go install github.com/crb2nu/edilint/cmd/edilint@v0.6.0`, or use
-its [release archives](https://github.com/crb2nu/edilint/releases/tag/v0.6.0).
-`v0.7.0` is prepared on main (CHANGELOG dated 2026-12-01) and is published
-when the maintainer pushes its tag.
+The latest published release is `v0.7.0` (2026-12-01, America/New_York).
+Install with `go install github.com/crb2nu/edilint/cmd/edilint@v0.7.0`, or use
+its [release archives](https://github.com/crb2nu/edilint/releases/tag/v0.7.0).
 
 On 2026-11-03 `.gitlab-ci.yml` gained its first `workflow:` block (GitLab
 !38): push pipelines on Mills' `mills-mq/` train refs are refused, so a
@@ -119,8 +117,14 @@ which renders `postflight_steps`, and the tap's 0.5.0 cask was hand-migrated
 to the same stanza (tap PR #2), so the next cask push renders the stanza the
 tap already carries. GitLab !54 moved GoReleaser to v2.20.3, whose cask
 says `zap :not_required` where v2.19.0 wrote the `# No zap stanza required`
-comment that Homebrew's `Cask/ZapNotRequired` cop rejects; the tap's 0.6.0
-cask still carries that comment until the 0.7.0 push regenerates it. The
+comment that Homebrew's `Cask/ZapNotRequired` cop rejects. The 0.7.0 cask
+push (tap commit `e7d82686`) carries `zap :not_required`, and it showed the
+other side of that change: a Homebrew that predates the stanza rejects the
+whole cask as invalid. The tap's CI ran with `HOMEBREW_NO_AUTO_UPDATE` on
+whatever Homebrew each runner image carried, and the Intel image's 6.0.18
+failed there while the arm64 image's 7.0.15 installed the cask. Tap PR #3
+runs `brew update` first, as a user's `brew install` does; with it both
+runners reach 7.0.18, report no style offenses and install the cask. The
 README documents every install channel since GitLab !41.
 
 The release pipeline now rehearses six platform archives and a multi-platform
@@ -483,12 +487,21 @@ landed as GitLab !54.
   `EL3011` reports an empty GS06 or ST02. !53 (`d3c04b07`,
   `bl-edilint-edifact-duplicate-control-reference-202611`): the new rule
   `EL7010` reports repeated UNB-5, UNG-5 or UNH-1 references.
-- [ ] **Push the annotated `v0.7.0` tag to `origin` per `docs/releasing.md`**
-  — maintainer work. Prepared by the `chore(release): prepare v0.7.0` merge
-  request (CHANGELOG dated 2026-12-01, README pins at `v0.7.0`). Tag that
-  merge request's exact merge commit once its GitLab main pipeline and GitHub
-  `ci` run, including `release ready`, are green. Re-date the CHANGELOG
-  section and the Current Status line first if the tag lands on a later day.
+- [x] **Push the annotated `v0.7.0` tag to `origin` per `docs/releasing.md`**
+  — published 2026-12-01 on the maintainer's instruction. The tag is on
+  `80da79ed`, the merge of the `chore(release): prepare v0.7.0` merge request
+  (GitLab !55), after GitLab main pipeline 42025 and GitHub `ci` run
+  46682691361 (second attempt, `release ready` included) were green on that
+  commit and `releasecheck tag` exited 0 locally. GitLab tag pipeline 42071
+  mirrored the tag; GitHub `release` run 46702069104 published on its first
+  attempt at 17:30 UTC. Checked afterwards: the release page (six CLI
+  archives, the wasm archive, `checksums.txt`), `ghcr.io/crb2nu/edilint:0.7.0`
+  and `latest` (one digest, linux/amd64 and linux/arm64), `go install` of
+  the tag (`edilint 0.7.0`, 49 rules, `EL7010` reported on a repeated UNH-1),
+  the tag's `action-smoke` run 46702069065 (which passes `version`
+  explicitly, so the no-input fallback above is still unproven), and the tap
+  cask at 0.7.0. The tap's `cask` run 46704049222 is red on the Intel job for
+  the Homebrew-version reason in Current Status; tap PR #3 is the fix.
 - [ ] **v1.0 exit evidence** — a listing on awesome-edi, one factual
   announcement (the field guide is a long-form post on flexinfer.ai; whether
   it counts is the maintainer's call), and one documented pre-send catch.
