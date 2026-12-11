@@ -8,6 +8,15 @@ from its first tag.
 
 ## [Unreleased]
 
+### Security
+
+- CI and release builds use Go 1.26.12 (`.go-version`, the `.go-base` image,
+  the GitHub workflows through `go-version-file`). govulncheck reports
+  GO-2026-7037, GO-2026-7049, GO-2026-7051 and GO-2026-7052 (`net/http`) and
+  GO-2026-7039 (`mime/multipart`) under 1.26.11; `net/http` symbols are
+  reachable from `Generate` and from the release check. The Go 1.23
+  compatibility job is unchanged.
+
 ## [0.7.0] - 2026-12-01
 
 ### Added
