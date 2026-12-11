@@ -194,6 +194,10 @@ func catalog() []ruleEntry {
 			"MSH appears outside any open batch in a file that uses batch envelopes, so batch-aware " +
 				"readers will not process it. Files with no BHS at all are not checked; bare message " +
 				"streams are valid without an envelope."},
+		{"EL6007", RuleBatchDuplicateControlID, ClassHL7Batch, SeverityWarning, "hl7v2",
+			"MSH-10 repeats within one batch, or BHS-11 within one file, so acknowledgments that name " +
+				"a message or batch by its control ID are ambiguous. Messages outside a batch and files " +
+				"with no batch envelope are not checked."},
 
 		{"EL7001", RuleEdifactUnclosed, ClassEdifact, SeverityError, "edifact",
 			"UNB, UNG or UNH is never closed by a matching UNZ, UNE or UNT."},

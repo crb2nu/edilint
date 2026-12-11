@@ -7,8 +7,8 @@ import (
 )
 
 // HL7v2 batch structure checks: FHS/FTS and BHS/BTS pairing, the declared
-// batch and message counts, and separator declarations that agree across every
-// header in the file. Envelope level only — message content is out of scope,
+// batch and message counts, control IDs unique within their batch or file, and
+// separator declarations that agree across every header in the file. Envelope level only — message content is out of scope,
 // exactly as the X12 checks stop at the ST/SE boundary.
 //
 // A file of bare MSH messages is valid without any envelope, so the pairing
@@ -34,6 +34,11 @@ func checkHL7Batch(s *source, rep *Report) {
 	var fhs, bhs envelopeLevel
 	batches := 0
 	strayReported := false
+	// BHS-11 is unique within its file, or within the whole input when there
+	// is no FHS; MSH-10 is unique within its batch. Messages outside a batch
+	// have no scope and are not checked.
+	batchIDs := newControlIndex()
+	var messageIDs *controlIndex
 
 	for r := range s.records() {
 		if strings.TrimSpace(r.Text) == "" {
@@ -48,6 +53,7 @@ func checkHL7Batch(s *source, rep *Report) {
 			}
 			fhs = envelopeLevel{open: true, rec: r}
 			batches = 0
+			batchIDs = newControlIndex()
 
 		case "FTS":
 			if !fhs.open {
@@ -68,6 +74,8 @@ func checkHL7Batch(s *source, rep *Report) {
 			}
 			batches++
 			bhs = envelopeLevel{open: true, rec: r}
+			checkBatchDuplicate(s, rep, r, "BHS-11", hl7HeaderValue(r, 11), batchIDs, "file")
+			messageIDs = newControlIndex()
 
 		case "BTS":
 			if !bhs.open {
@@ -77,10 +85,12 @@ func checkHL7Batch(s *source, rep *Report) {
 			compareBatchCount(rep, r, RuleBatchMessageCount, "BTS-1", elem(f, 1), bhs.children,
 				"message(s) (MSH)", "the batch")
 			bhs.open = false
+			messageIDs = nil
 
 		case "MSH":
 			if bhs.open {
 				bhs.children++
+				checkBatchDuplicate(s, rep, r, "MSH-10", hl7HeaderValue(r, 10), messageIDs, "batch")
 			} else if !strayReported {
 				rep.add(Finding{
 					Rule:     RuleBatchStrayMessage,
@@ -100,6 +110,47 @@ func checkHL7Batch(s *source, rep *Report) {
 	if fhs.open {
 		reportBatchUnclosed(rep, fhs.rec, "FHS", "FTS")
 	}
+}
+
+// checkBatchDuplicate records a batch or message control ID and reports a
+// repeat within its scope. An acknowledgment names the message it answers by
+// MSH-10 (MSA-2), so a repeat makes the batch's acknowledgments ambiguous.
+func checkBatchDuplicate(s *source, rep *Report, r record, element, value string, seen *controlIndex, scope string) {
+	value = strings.TrimSpace(value)
+	if value == "" || seen == nil {
+		return
+	}
+	if prev, ok := seen.values[value]; ok {
+		rep.add(Finding{
+			Rule:     RuleBatchDuplicateControlID,
+			Severity: SeverityWarning,
+			Message: fmt.Sprintf("%s control ID %q is already used by record %d in this %s; "+
+				"acknowledgments name what they answer by control ID, so it must be unique within its scope",
+				element, value, prev, scope),
+			Line: r.Line, RecordNumber: r.Ordinal, Record: r.ID,
+			Expected: fmt.Sprintf("unique %s within the %s", element, scope),
+			Actual:   value,
+		})
+		return
+	}
+	if !s.acceptState(len(seen.values)+1, seen.bytes+len(value)) {
+		return
+	}
+	seen.bytes += len(value)
+	seen.values[strings.Clone(value)] = r.Ordinal
+}
+
+// hl7HeaderValue returns field n of an FHS, BHS or MSH, read with the
+// header's own field separator. The separator is field 1, so field n is the
+// (n-1)th piece of the split.
+func hl7HeaderValue(r record, n int) string {
+	if len(r.Text) < 4 {
+		return ""
+	}
+	if f := strings.Split(r.Text, string(r.Text[3])); n-1 < len(f) {
+		return f[n-1]
+	}
+	return ""
 }
 
 // hl7Header is one FHS, BHS or MSH with its declared separators: the field

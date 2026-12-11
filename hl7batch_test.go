@@ -1,6 +1,8 @@
 package edilint
 
 import (
+	"bytes"
+	"reflect"
 	"strings"
 	"testing"
 )
@@ -150,6 +152,80 @@ func TestHL7HeaderSeparatorConsistency(t *testing.T) {
 			rep := Lint("sep.hl7", []byte(tc.body), Options{})
 			if got := firstOf(rep, RuleBatchSeparator) != nil; got != tc.want {
 				t.Errorf("finding %s = %v, want %v: %v", RuleBatchSeparator, got, tc.want, ruleNames(rep))
+			}
+		})
+	}
+}
+
+func TestHL7BatchDuplicateControlID(t *testing.T) {
+	fhs := func(id string) string { return "FHS|^~\\&|A|B|C|D|20260115143000||||" + id + "\n" }
+	bhs := func(id string) string { return "BHS|^~\\&|A|B|C|D|20260115143000||||" + id + "\n" }
+	msh := func(id string) string {
+		return "MSH|^~\\&|A|B|C|D|20260115143000||ADT^A08|" + id + "|P|2.5.1\n"
+	}
+	type at struct {
+		Record string
+		Line   int
+		Actual string
+		First  string
+	}
+	tests := []struct {
+		name  string
+		body  string
+		want  []at
+		stray bool
+	}{
+		{"repeated MSH-10 in one batch",
+			fhs("F1") + bhs("B1") + msh("M1") + msh("M2") + msh("M1") + "BTS|3\nFTS|1\n",
+			[]at{{"MSH", 5, "M1", "record 3"}}, false},
+		{"same MSH-10 in two batches",
+			fhs("F1") + bhs("B1") + msh("M1") + "BTS|1\n" + bhs("B2") + msh("M1") + "BTS|1\nFTS|2\n",
+			nil, false},
+		{"repeated BHS-11 in one file",
+			fhs("F1") + bhs("B1") + msh("M1") + "BTS|1\n" + bhs("B1") + msh("M2") + "BTS|1\nFTS|2\n",
+			[]at{{"BHS", 5, "B1", "record 2"}}, false},
+		{"same BHS-11 in two files",
+			fhs("F1") + bhs("B1") + msh("M1") + "BTS|1\nFTS|1\n" + fhs("F2") + bhs("B1") + msh("M2") + "BTS|1\nFTS|1\n",
+			nil, false},
+		{"empty MSH-10 and BHS-11",
+			fhs("F1") + bhs("") + msh("") + msh("") + "BTS|2\n" + bhs("") + msh("M1") + "BTS|1\nFTS|2\n",
+			nil, false},
+		{"stray MSH repeats a batch message",
+			fhs("F1") + bhs("B1") + msh("M1") + "BTS|1\n" + msh("M1") + "FTS|1\n",
+			nil, true},
+		{"no batch envelope",
+			msh("M1") + msh("M1"),
+			nil, false},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			data := []byte(tc.body)
+			mem := Lint("batch.hl7", data, Options{})
+			streamed, err := LintReader("batch.hl7", bytes.NewReader(data), Options{})
+			if err != nil {
+				t.Fatalf("LintReader: %v", err)
+			}
+			for api, rep := range map[string]*Report{"Lint": mem, "LintReader": streamed} {
+				var got []at
+				for _, f := range rep.Findings {
+					if f.Rule != RuleBatchDuplicateControlID {
+						continue
+					}
+					if f.Severity != SeverityWarning {
+						t.Errorf("%s: severity = %s, want warning", api, f.Severity)
+					}
+					first := ""
+					if i := strings.Index(f.Message, "record "); i >= 0 {
+						first = strings.Fields(f.Message[i:])[0] + " " + strings.Fields(f.Message[i:])[1]
+					}
+					got = append(got, at{f.Record, f.Line, f.Actual, first})
+				}
+				if !reflect.DeepEqual(got, tc.want) {
+					t.Errorf("%s: %s findings %+v, want %+v", api, RuleBatchDuplicateControlID, got, tc.want)
+				}
+				if stray := firstOf(rep, RuleBatchStrayMessage) != nil; stray != tc.stray {
+					t.Errorf("%s: %s = %v, want %v", api, RuleBatchStrayMessage, stray, tc.stray)
+				}
 			}
 		})
 	}
