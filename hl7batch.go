@@ -8,8 +8,9 @@ import (
 
 // HL7v2 batch structure checks: FHS/FTS and BHS/BTS pairing, the declared
 // batch and message counts, control IDs unique within their batch or file, and
-// separator declarations that agree across every header in the file. Envelope level only — message content is out of scope,
-// exactly as the X12 checks stop at the ST/SE boundary.
+// separator declarations that agree across every header in the file. Envelope
+// level only — message content is out of scope, exactly as the X12 checks stop
+// at the ST/SE boundary.
 //
 // A file of bare MSH messages is valid without any envelope, so the pairing
 // checks run only when the file uses batch segments at all. The separator
