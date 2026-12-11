@@ -8,6 +8,15 @@ from its first tag.
 
 ## [Unreleased]
 
+### Added
+
+- `EL6007` (`hl7batch.duplicate-control-id`, warning) reports an MSH-10
+  message control ID repeated within one batch, or a BHS-11 batch control ID
+  repeated within one file (or the whole input when there is no FHS). The
+  finding sits on the repeating header and names the first record. Empty IDs,
+  messages outside any batch and files with no batch envelope are not checked.
+  State is bounded by `StreamLimits` (`hl7batch.go`, `rules.go`, `finding.go`).
+
 ### Security
 
 - CI and release builds use Go 1.26.12 (`.go-version`, the `.go-base` image,

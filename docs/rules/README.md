@@ -43,6 +43,7 @@ One page per rule in the edilint catalog. The pages are generated from the catal
 | [EL6004](EL6004.md) | `hl7batch.batch-count` | hl7batch | error | FTS-1 does not match the recounted BHS batches in the file. An empty FTS-1 is not checked; the field is optional. |
 | [EL6005](EL6005.md) | `hl7batch.separator` | hl7batch | error | FHS, BHS and MSH headers disagree on the field separator or the encoding characters, or a header's encoding characters are malformed. Split-and-merge tooling reads every message with the first header's separators, so a disagreeing message is misparsed. |
 | [EL6006](EL6006.md) | `hl7batch.stray-message` | hl7batch | warning | MSH appears outside any open batch in a file that uses batch envelopes, so batch-aware readers will not process it. Files with no BHS at all are not checked; bare message streams are valid without an envelope. |
+| [EL6007](EL6007.md) | `hl7batch.duplicate-control-id` | hl7batch | warning | MSH-10 repeats within one batch, or BHS-11 within one file, so acknowledgments that name a message or batch by its control ID are ambiguous. Messages outside a batch and files with no batch envelope are not checked. |
 | [EL7001](EL7001.md) | `edifact.unclosed` | edifact | error | UNB, UNG or UNH is never closed by a matching UNZ, UNE or UNT. |
 | [EL7002](EL7002.md) | `edifact.unopened` | edifact | error | UNZ, UNE or UNT appears without its matching header. |
 | [EL7003](EL7003.md) | `edifact.segment-count` | edifact | error | UNT-1 does not match the recounted segments from UNH through UNT inclusive. |

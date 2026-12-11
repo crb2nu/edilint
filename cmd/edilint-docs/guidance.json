@@ -194,6 +194,11 @@
     "fix": "Place the message inside its intended BHS/BTS batch and update the trailer count, or export a bare message stream if batching is not intended.",
     "false_positives": "Bare message streams without BHS are not checked for stray messages. A feed intentionally mixing batched and bare messages may need a documented exception."
   },
+  "EL6007": {
+    "example": "BHS|^~\\&\rMSH|^~\\&|...|MSG1\rMSH|^~\\&|...|MSG1\rBTS|2  (MSH-10 repeats in one batch)",
+    "fix": "Give each message in a batch its own MSH-10 and each batch in a file its own BHS-11, so acknowledgments (MSA-2) name exactly one message.",
+    "false_positives": "A sender that restarts MSH-10 for every batch is fine, because the scope is one batch. Plain message streams without batch envelopes, messages outside any batch, and empty IDs are never checked."
+  },
   "EL7001": {
     "example": "UNH+1+INVOIC:D:96A:UN'  (inside UNB, but no UNT follows)",
     "fix": "Restore the matching UNT, UNE, and UNZ trailers for open headers after confirming the export is complete. Recheck counts and control references.",
