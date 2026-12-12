@@ -32,6 +32,9 @@ type GenerateOptions struct {
 	// EL3008 (IEA01); HL7 supports EL6003 (BTS-1) and EL6004 (FTS-1).
 	// EDIFACT supports EL7003 (first UNT-1), EL7005 (UNZ-1), and EL7006
 	// (first UNT-2 mismatch). Other messages keep their correct trailers.
+	// EL6007 (hl7v2, a warning) repeats the first MSH-10 in the second MSH and
+	// EL7010 (edifact) repeats the first UNH-1 reference in the second message;
+	// both need a Count of at least 2.
 	// Count defects overstate the actual total by one. Each ID produces one
 	// finding. Duplicate, unsupported, and cross-format IDs are errors.
 	// Empty selects a clean fixture; selection order does not affect output.
@@ -69,6 +72,11 @@ func Generate(w io.Writer, opts GenerateOptions) error {
 	if err != nil {
 		return err
 	}
+	for _, id := range []string{"EL6007", "EL7010"} {
+		if defects[id] && opts.Count < 2 {
+			return fmt.Errorf("gen: defect %s needs at least 2 messages", id)
+		}
+	}
 	g := &fixtureWriter{w: bufio.NewWriter(w), terminator: "~\n", defects: defects}
 	switch opts.Kind {
 	case "hl7v2":
@@ -98,11 +106,11 @@ func validateGenerateDefects(kind string, ids []string) (map[string]bool, error)
 			if kind != "837p" && kind != "835" {
 				return nil, fmt.Errorf("gen: defect %s is only supported for 837p or 835", id)
 			}
-		case "EL6003", "EL6004":
+		case "EL6003", "EL6004", "EL6007":
 			if kind != "hl7v2" {
 				return nil, fmt.Errorf("gen: defect %s is only supported for hl7v2", id)
 			}
-		case "EL7003", "EL7005", "EL7006":
+		case "EL7003", "EL7005", "EL7006", "EL7010":
 			if kind != "edifact" {
 				return nil, fmt.Errorf("gen: defect %s is only supported for edifact", id)
 			}
@@ -227,7 +235,11 @@ func generateHL7(g *fixtureWriter, opts GenerateOptions, date time.Time) {
 	g.segment("FHS|^~\\&|SYNTHETIC|TESTFACILITY|RECEIVER|TESTFACILITY|%s||SYNTHETIC TEST DATA|FILE%09d", stamp, opts.ControlNumber)
 	g.segment("BHS|^~\\&|SYNTHETIC|TESTFACILITY|RECEIVER|TESTFACILITY|%s|||BATCH%09d", stamp, opts.ControlNumber)
 	for i := 1; i <= opts.Count && g.err == nil; i++ {
-		g.segment("MSH|^~\\&|SYNTHETIC|TESTFACILITY|RECEIVER|TESTFACILITY|%s||ADT^A08|TEST%09d-%06d|T|2.5.1", stamp, opts.ControlNumber, i)
+		id := i
+		if i == 2 && g.defects["EL6007"] {
+			id = 1
+		}
+		g.segment("MSH|^~\\&|SYNTHETIC|TESTFACILITY|RECEIVER|TESTFACILITY|%s||ADT^A08|TEST%09d-%06d|T|2.5.1", stamp, opts.ControlNumber, id)
 		g.segment("EVN|A08|%s", stamp)
 		g.segment("PID|1||FAKEPATIENT%06d^^^SYNTHETIC^MR||SAMPLE^PATIENT%06d", i, i)
 	}
@@ -237,8 +249,9 @@ func generateHL7(g *fixtureWriter, opts GenerateOptions, date time.Time) {
 
 // These narrow ORDERS examples follow testdata/edifact_clean.edi. UNB-11
 // declares a test interchange; no functional groups or partner guide rules
-// are modeled. Message defects affect only the first trailer so each selected
-// ID still produces exactly one finding regardless of the message count.
+// are modeled. Trailer defects affect only the first message and EL7010 only
+// the second, so each selected ID still produces exactly one finding
+// regardless of the message count.
 func generateEdifact(g *fixtureWriter, opts GenerateOptions, date time.Time) {
 	g.segment("UNA:+.? ")
 	g.segment("UNB+UNOA:3+SYNTHETICSENDER+SYNTHETICRECV+%s:1200+%09d++++++1",
@@ -247,6 +260,9 @@ func generateEdifact(g *fixtureWriter, opts GenerateOptions, date time.Time) {
 	for i := 1; i <= opts.Count && g.err == nil; i++ {
 		start := g.segments
 		ref := fmt.Sprintf("FAKE%07d", i)
+		if i == 2 && g.defects["EL7010"] {
+			ref = "FAKE0000001"
+		}
 		g.segment("UNH+%s+ORDERS:D:96A:UN", ref)
 		g.segment("BGM+220+FAKEORDER%07d+9", i)
 		g.segment("DTM+137:%s:203", stamp)
