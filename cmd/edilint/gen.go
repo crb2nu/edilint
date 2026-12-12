@@ -135,9 +135,12 @@ test run. Times are fixed at noon. A write failure may leave partial output.
 Supported defects (case-insensitive IDs, no duplicates):
   837p/835: EL3005 SE02 control mismatch; EL3006 SE01 segment count;
             EL3007 GE01 transaction count; EL3008 IEA01 group count
-  hl7v2:   EL6003 BTS-1 message count; EL6004 FTS-1 batch count
+  hl7v2:   EL6003 BTS-1 message count; EL6004 FTS-1 batch count;
+           EL6007 second MSH-10 repeats the first (warning)
   edifact: EL7003 first UNT-1 segment count; EL7005 UNZ-1 message count;
-           EL7006 first UNT-2 reference mismatch
+           EL7006 first UNT-2 reference mismatch;
+           EL7010 second UNH-1 repeats the first
+EL6007 and EL7010 need --messages 2 or more.
 Each selected ID produces exactly one finding. Count defects overstate by one.
 Selection order does not change the output. The default fixture is clean.
 

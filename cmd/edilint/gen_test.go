@@ -130,10 +130,39 @@ func TestGenDefectErrors(t *testing.T) {
 		{"edifact", "--defect=EL7004"}, {"edifact", "--defect=EL3006"},
 		{"edifact", "--defect=EL7003", "--defect=el7003"},
 		{"837p", "--defect=EL3006", "--defect=el3006"},
+		{"edifact", "--messages=3", "--defect=EL6007"}, {"hl7v2", "--messages=3", "--defect=EL7010"},
 	} {
 		code, out, diag := exec(append([]string{"gen"}, args...)...)
 		if code != exitUsage || out != "" || diag == "" {
 			t.Errorf("%v: exit=%d stdout=%q stderr=%q", args, code, out, diag)
 		}
+	}
+}
+
+func TestGenDuplicateControlDefects(t *testing.T) {
+	for _, tc := range []struct{ kind, id string }{{"hl7v2", "EL6007"}, {"edifact", "EL7010"}} {
+		code, out, diag := exec("gen", tc.kind, "--messages", "3", "--defect", tc.id)
+		if code != exitClean || diag != "" {
+			t.Fatalf("%s: generation exit=%d stderr=%q", tc.id, code, diag)
+		}
+		rep := edilint.Lint("generated", []byte(out), edilint.Options{})
+		if len(rep.Findings) != 1 || rep.Findings[0].ID != tc.id {
+			t.Fatalf("%s: findings %+v", tc.id, rep.Findings)
+		}
+		path := write(t, t.TempDir(), "duplicate.edi", out)
+		if code, _, diag := exec("--no-config", path); code != exitFindings || diag != "" {
+			t.Fatalf("%s: lint exit=%d stderr=%q", tc.id, code, diag)
+		}
+
+		code, out, diag = exec("gen", tc.kind, "--messages", "1", "--defect", tc.id)
+		if code != exitUsage || out != "" || !strings.Contains(diag, tc.id) || !strings.Contains(diag, "at least 2") {
+			t.Errorf("%s with one message: exit=%d stdout=%q stderr=%q", tc.id, code, out, diag)
+		}
+	}
+	// A warning-only fixture passes when warnings are allowed.
+	_, out, _ := exec("gen", "hl7v2", "--messages", "3", "--defect", "EL6007")
+	path := write(t, t.TempDir(), "warning.hl7", out)
+	if code, _, diag := exec("--no-config", "--allow-warnings", path); code != exitClean || diag != "" {
+		t.Fatalf("allow-warnings exit=%d stderr=%q", code, diag)
 	}
 }
