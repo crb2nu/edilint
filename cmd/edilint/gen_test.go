@@ -150,8 +150,8 @@ func TestGenDuplicateControlDefects(t *testing.T) {
 			t.Fatalf("%s: findings %+v", tc.id, rep.Findings)
 		}
 		path := write(t, t.TempDir(), "duplicate.edi", out)
-		if code, _, diag := exec("--no-config", path); code != exitFindings || diag != "" {
-			t.Fatalf("%s: lint exit=%d stderr=%q", tc.id, code, diag)
+		if lintCode, _, lintDiag := exec("--no-config", path); lintCode != exitFindings || lintDiag != "" {
+			t.Fatalf("%s: lint exit=%d stderr=%q", tc.id, lintCode, lintDiag)
 		}
 
 		code, out, diag = exec("gen", tc.kind, "--messages", "1", "--defect", tc.id)
