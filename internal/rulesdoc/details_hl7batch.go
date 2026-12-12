@@ -1,6 +1,6 @@
 package rulesdoc
 
-// hl7BatchDetails covers EL6001-EL6006.
+// hl7BatchDetails covers EL6001-EL6007.
 func hl7BatchDetails() map[string]ruleDetail {
 	return map[string]ruleDetail{
 		"EL6001": {
@@ -38,6 +38,12 @@ func hl7BatchDetails() map[string]ruleDetail {
 			fix:      "Move the message inside the batch it belongs to and update BTS-1, or give it its own BHS and BTS. Which applies depends on whether the message was meant to be part of that batch.",
 			suppress: "When a partner's reader is known to process messages outside the envelope as well. It is a warning for that reason.",
 			example:  hl7Example(fhs, bhs, msh, pid, "BTS|1", msh, pid, "FTS|1"),
+		},
+		"EL6007": {
+			catches:  "An MSH-10 message control ID repeated within one batch, or a BHS-11 batch control ID repeated within one file (or within the whole input when there is no FHS). An acknowledgment names the message it answers by that ID in MSA-2, so a repeat makes the batch's acknowledgments ambiguous. The finding sits on the repeating header and names the record that used the ID first. Empty IDs, messages outside any batch and files with no batch envelope are not checked.",
+			fix:      "Give each message in the batch its own MSH-10, and each batch in the file its own BHS-11. A repeat usually means a message was resent into the same batch or two exports were merged without renumbering.",
+			suppress: "When a partner matches acknowledgments by something other than the control ID. A sender that restarts MSH-10 for every batch is not reported, because the scope is one batch.",
+			example:  hl7Example(fhs, bhs, msh, pid, msh, pid, "BTS|2", "FTS|1"),
 		},
 	}
 }

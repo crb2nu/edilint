@@ -1,0 +1,38 @@
+<!doctype html>
+
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="MSH-10 repeats within one batch, or BHS-11 within one file, so acknowledgments that name a message or batch by its control ID are ambiguous. Messages outside a batch and files with no batch envelope are not checked.">
+  <title>EL6007 · hl7batch.duplicate-control-id · edilint</title>
+  <link rel="canonical" href="https://crb2nu.github.io/edilint/rules/EL6007.html">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header><a href="../index.html">edilint / rule reference</a></header>
+<main>
+  <p class="eyebrow">hl7batch / warning</p>
+  <h1>EL6007</h1>
+  <p class="rule-name"><code>hl7batch.duplicate-control-id</code></p>
+  <p class="formats">Applies to: hl7v2</p>
+  <h2>What it catches and why it matters</h2>
+  <p>MSH-10 repeats within one batch, or BHS-11 within one file, so acknowledgments that name a message or batch by its control ID are ambiguous. Messages outside a batch and files with no batch envelope are not checked.</p>
+  <h2>Failing example</h2>
+  <p>These synthetic fragments illustrate the defect; they are not complete interchange files. Backslash escapes name bytes such as <code>\r</code> (CR) and <code>\n</code> (LF).</p>
+  <pre>BHS|^~\&amp;MSH|^~\&amp;|...|MSG1MSH|^~\&amp;|...|MSG1BTS|2  (MSH-10 repeats in one batch)</pre>
+  <h2>How to fix it</h2>
+  <p>Give each message in a batch its own MSH-10 and each batch in a file its own BHS-11, so acknowledgments (MSA-2) name exactly one message.</p>
+  <h2>False positives and limits</h2>
+  <p>A sender that restarts MSH-10 for every batch is fine, because the scope is one batch. Plain message streams without batch envelopes, messages outside any batch, and empty IDs are never checked.</p>
+  <h2>Acknowledgments and suppression</h2>
+  <pre class="prose">No direct acknowledgment code is mapped for this rule.
+HL7 ACKs acknowledge individual messages. Batch/file envelope and count errors have no universal ACK code; response batches and error handling depend on the partner agreement. ERR-3 uses Table 0357 and does not determine the acknowledgment status in MSA-1.
+Sources: https://www.hl7.eu/refactored/ctrl.html (2.10.3.2) https://www.hl7.eu/refactored/segERR.html https://terminology.hl7.org/5.5.0/CodeSystem-v2-0357.html
+Suppress the rule with --disable EL6007, or list it under &#34;disable&#34; in .edilint.yml. To accept the occurrences a file already has without suppressing the rule, record them with --write-baseline and run with --baseline.
+Reference: https://crb2nu.github.io/edilint/rules/EL6007.html</pre>
+  <p><a href="../index.html#rules">All rules</a> · <a href="https://github.com/crb2nu/edilint#configuration-file">Configuration</a></p>
+</main>
+<footer>Envelope and file hygiene checks. No implementation-guide validation.</footer>
+</body>
+</html>

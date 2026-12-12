@@ -3,6 +3,7 @@ package edilint
 import (
 	"bytes"
 	"errors"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -168,6 +169,10 @@ func TestStreamLimitCoverage(t *testing.T) {
 		{"padding", isa("000000001", "260101", "1200") + strings.Repeat(" ", 256), Options{StreamLimits: StreamLimits{MaxRecordBytes: 128}}, "record bytes"},
 		{"controls", interchange("ST*835*1~", "SE*2*1~", "ST*835*2~", "SE*2*2~"), Options{StreamLimits: StreamLimits{MaxStateEntries: 1}}, "state entries"},
 		{"edifact controls", "UNB+UNOA:4+A+B+260115:1430+R1'UNH+M1+ORDERS:D:96A:UN'UNT+2+M1'UNH+M2+ORDERS:D:96A:UN'UNT+2+M2'UNZ+2+R1'", Options{StreamLimits: StreamLimits{MaxStateEntries: 1}}, "state entries"},
+		// The field-count check holds 6 entries for this shape (3 record types
+		// and one count each), so the limit of 7 is crossed only by the 8 MSH-10
+		// values the duplicate-control-ID check holds for one batch.
+		{"hl7 controls", hl7Batch(8), Options{StreamLimits: StreamLimits{MaxStateEntries: 7}}, "state entries"},
 		{"findings", "A\x01\n", Options{Format: FormatText, StreamLimits: StreamLimits{MaxStateBytes: 128}}, "finding bytes"},
 	}
 	for _, tc := range tests {
@@ -179,6 +184,17 @@ func TestStreamLimitCoverage(t *testing.T) {
 			}
 		})
 	}
+}
+
+// hl7Batch returns one batch of n messages with distinct MSH-10 values.
+func hl7Batch(n int) string {
+	var b strings.Builder
+	b.WriteString("BHS|^~\\&|A|B\n")
+	for i := 1; i <= n; i++ {
+		fmt.Fprintf(&b, "MSH|^~\\&|A|B|C|D|20260115143000||ADT^A08|M%d|P|2.5.1\n", i)
+	}
+	fmt.Fprintf(&b, "BTS|%d\n", n)
+	return b.String()
 }
 
 func FuzzStreamParity(f *testing.F) {

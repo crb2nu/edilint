@@ -17,7 +17,7 @@
   <pre>go install github.com/crb2nu/edilint/cmd/edilint@latest
 edilint your-file.x12</pre>
   <p>The CLI runs locally with no network calls or telemetry. A clean file produces no output. This reference describes the current main branch; older releases may contain fewer rules. See the <a href="https://github.com/crb2nu/edilint#scope">scope and limits</a>.</p>
-  <h2 id="rules">Rule catalog <span class="count">49 rules</span></h2>
+  <h2 id="rules">Rule catalog <span class="count">50 rules</span></h2>
   <p>Find the <code>EL####</code> identifier from your diagnostic. Use your browser's find command to search by identifier, name, or format.</p>
   <div class="table-wrap"><table>
   <thead><tr><th scope="col">Rule</th><th scope="col">Default</th><th scope="col">Applies to</th></tr></thead>
@@ -61,6 +61,7 @@ edilint your-file.x12</pre>
     <tr><td><a href="rules/EL6004.html">EL6004</a><br><code>hl7batch.batch-count</code></td><td>error</td><td>hl7v2</td></tr>
     <tr><td><a href="rules/EL6005.html">EL6005</a><br><code>hl7batch.separator</code></td><td>error</td><td>hl7v2</td></tr>
     <tr><td><a href="rules/EL6006.html">EL6006</a><br><code>hl7batch.stray-message</code></td><td>warning</td><td>hl7v2</td></tr>
+    <tr><td><a href="rules/EL6007.html">EL6007</a><br><code>hl7batch.duplicate-control-id</code></td><td>warning</td><td>hl7v2</td></tr>
     <tr><td><a href="rules/EL7001.html">EL7001</a><br><code>edifact.unclosed</code></td><td>error</td><td>edifact</td></tr>
     <tr><td><a href="rules/EL7002.html">EL7002</a><br><code>edifact.unopened</code></td><td>error</td><td>edifact</td></tr>
     <tr><td><a href="rules/EL7003.html">EL7003</a><br><code>edifact.segment-count</code></td><td>error</td><td>edifact</td></tr>
