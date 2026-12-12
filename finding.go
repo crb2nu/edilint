@@ -112,6 +112,7 @@ const (
 	RuleBatchSeparator          = "hl7batch.separator"
 	RuleBatchStrayMessage       = "hl7batch.stray-message"
 	RuleBatchDuplicateControlID = "hl7batch.duplicate-control-id"
+	RuleBatchMissingControlID   = "hl7batch.missing-control-id"
 
 	RuleEdifactUnclosed         = "edifact.unclosed"
 	RuleEdifactUnopened         = "edifact.unopened"

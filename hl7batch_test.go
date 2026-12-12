@@ -230,3 +230,76 @@ func TestHL7BatchDuplicateControlID(t *testing.T) {
 		})
 	}
 }
+
+func TestHL7BatchMissingControlID(t *testing.T) {
+	fhs := func(id string) string { return "FHS|^~\\&|A|B|C|D|20260115143000||||" + id + "\n" }
+	bhs := func(id string) string { return "BHS|^~\\&|A|B|C|D|20260115143000||||" + id + "\n" }
+	msh := func(id string) string {
+		return "MSH|^~\\&|A|B|C|D|20260115143000||ADT^A08|" + id + "|P|2.5.1\n"
+	}
+	type at struct {
+		Record string
+		Line   int
+	}
+	tests := []struct {
+		name  string
+		body  string
+		want  []at
+		stray bool
+	}{
+		{"empty MSH-10 in a batch",
+			fhs("F1") + bhs("B1") + msh("M1") + msh("") + "BTS|2\nFTS|1\n",
+			[]at{{"MSH", 4}}, false},
+		{"whitespace-only MSH-10",
+			fhs("F1") + bhs("B1") + msh("  ") + "BTS|1\nFTS|1\n",
+			[]at{{"MSH", 3}}, false},
+		{"truncated MSH without MSH-10",
+			fhs("F1") + bhs("B1") + "MSH|^~\\&|A|B|C|D|20260115143000||ADT^A08\n" + "BTS|1\nFTS|1\n",
+			[]at{{"MSH", 3}}, false},
+		{"empty BHS-11",
+			fhs("F1") + bhs("") + msh("M1") + "BTS|1\nFTS|1\n",
+			[]at{{"BHS", 2}}, false},
+		{"two empty MSH-10 in one batch",
+			fhs("F1") + bhs("B1") + msh("") + msh("") + "BTS|2\nFTS|1\n",
+			[]at{{"MSH", 3}, {"MSH", 4}}, false},
+		{"empty MSH-10 on a stray message",
+			fhs("F1") + bhs("B1") + msh("M1") + "BTS|1\n" + msh("") + "FTS|1\n",
+			nil, true},
+		{"no batch envelope",
+			msh("") + msh(""),
+			nil, false},
+		{"empty FHS-11",
+			fhs("") + bhs("B1") + msh("M1") + "BTS|1\nFTS|1\n",
+			nil, false},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			data := []byte(tc.body)
+			mem := Lint("batch.hl7", data, Options{})
+			streamed, err := LintReader("batch.hl7", bytes.NewReader(data), Options{})
+			if err != nil {
+				t.Fatalf("LintReader: %v", err)
+			}
+			for api, rep := range map[string]*Report{"Lint": mem, "LintReader": streamed} {
+				var got []at
+				for _, f := range rep.Findings {
+					switch f.Rule {
+					case RuleBatchMissingControlID:
+						if f.Severity != SeverityWarning {
+							t.Errorf("%s: severity = %s, want warning", api, f.Severity)
+						}
+						got = append(got, at{f.Record, f.Line})
+					case RuleBatchDuplicateControlID:
+						t.Errorf("%s: unexpected %s finding %+v", api, f.Rule, f)
+					}
+				}
+				if !reflect.DeepEqual(got, tc.want) {
+					t.Errorf("%s: %s findings %+v, want %+v", api, RuleBatchMissingControlID, got, tc.want)
+				}
+				if stray := firstOf(rep, RuleBatchStrayMessage) != nil; stray != tc.stray {
+					t.Errorf("%s: %s = %v, want %v", api, RuleBatchStrayMessage, stray, tc.stray)
+				}
+			}
+		})
+	}
+}

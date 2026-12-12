@@ -75,6 +75,7 @@ func checkHL7Batch(s *source, rep *Report) {
 			}
 			batches++
 			bhs = envelopeLevel{open: true, rec: r}
+			checkBatchMissing(rep, r, "BHS-11", hl7HeaderValue(r, 11), "batch")
 			checkBatchDuplicate(s, rep, r, "BHS-11", hl7HeaderValue(r, 11), batchIDs, "file")
 			messageIDs = newControlIndex()
 
@@ -91,6 +92,7 @@ func checkHL7Batch(s *source, rep *Report) {
 		case "MSH":
 			if bhs.open {
 				bhs.children++
+				checkBatchMissing(rep, r, "MSH-10", hl7HeaderValue(r, 10), "message")
 				checkBatchDuplicate(s, rep, r, "MSH-10", hl7HeaderValue(r, 10), messageIDs, "batch")
 			} else if !strayReported {
 				rep.add(Finding{
@@ -139,6 +141,23 @@ func checkBatchDuplicate(s *source, rep *Report, r record, element, value string
 	}
 	seen.bytes += len(value)
 	seen.values[strings.Clone(value)] = r.Ordinal
+}
+
+// checkBatchMissing reports an empty batch or message control ID. A header
+// too short to carry the field counts as empty. An acknowledgment names what
+// it answers by control ID, so an empty one cannot be acknowledged on its own.
+func checkBatchMissing(rep *Report, r record, element, value, unit string) {
+	if strings.TrimSpace(value) != "" {
+		return
+	}
+	rep.add(Finding{
+		Rule:     RuleBatchMissingControlID,
+		Severity: SeverityWarning,
+		Message: fmt.Sprintf("%s control ID is empty; acknowledgments name what they answer by control ID, "+
+			"so this %s cannot be acknowledged individually", element, unit),
+		Line: r.Line, RecordNumber: r.Ordinal, Record: r.ID,
+		Expected: "a non-empty " + element, Actual: value,
+	})
 }
 
 // hl7HeaderValue returns field n of an FHS, BHS or MSH, read with the
