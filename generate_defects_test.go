@@ -30,22 +30,28 @@ func TestGenerateDefectCombinations(t *testing.T) {
 	for kind, ids := range map[string][]string{
 		"837p":    {"EL3005", "EL3006", "EL3007", "EL3008"},
 		"835":     {"EL3005", "EL3006", "EL3007", "EL3008"},
-		"hl7v2":   {"EL6003", "EL6004"},
-		"edifact": {"EL7003", "EL7005", "EL7006"},
+		"hl7v2":   {"EL6003", "EL6004", "EL6007"},
+		"edifact": {"EL7003", "EL7005", "EL7006", "EL7010"},
 	} {
 		for _, count := range []int{1, 10} {
 			for mask := 0; mask < 1<<len(ids); mask++ {
 				t.Run(fmt.Sprintf("%s/%d/%d", kind, count, mask), func(t *testing.T) {
 					opts := GenerateOptions{Kind: kind, Count: count, ControlNumber: 999999999, Date: "2024-02-29"}
+					var defects []string
+					for i, id := range ids {
+						if mask&(1<<i) != 0 {
+							defects = append(defects, id)
+						}
+					}
+					// Duplicate-control defects need a second message.
+					if slices.Contains(defects, "EL6007") || slices.Contains(defects, "EL7010") {
+						opts.Count = max(count, 2)
+					}
 					var clean, defective, reversed bytes.Buffer
 					if err := Generate(&clean, opts); err != nil {
 						t.Fatal(err)
 					}
-					for i, id := range ids {
-						if mask&(1<<i) != 0 {
-							opts.Defects = append(opts.Defects, id)
-						}
-					}
+					opts.Defects = defects
 					if err := Generate(&defective, opts); err != nil {
 						t.Fatal(err)
 					}
@@ -58,11 +64,12 @@ func TestGenerateDefectCombinations(t *testing.T) {
 
 					fixed, repairs := Fix(defective.Bytes(), FixOptions{})
 					var remaining []string
-					if slices.Contains(opts.Defects, "EL7006") {
-						remaining = []string{"EL7006"}
-					} else if slices.Contains(opts.Defects, "EL3005") {
-						remaining = []string{"EL3005"}
-					} else if !bytes.Equal(fixed, clean.Bytes()) {
+					for _, id := range []string{"EL3005", "EL6007", "EL7006", "EL7010"} {
+						if slices.Contains(opts.Defects, id) {
+							remaining = append(remaining, id)
+						}
+					}
+					if len(remaining) == 0 && !bytes.Equal(fixed, clean.Bytes()) {
 						t.Fatal("fix did not restore the original clean fixture")
 					}
 					requireGeneratedFindings(t, Lint("fixed", fixed, Options{}), remaining)
@@ -88,8 +95,12 @@ func requireGeneratedFindings(t *testing.T, rep *Report, want []string) {
 	var got []string
 	for _, f := range rep.Findings {
 		got = append(got, f.ID)
-		if f.Severity != SeverityError {
-			t.Errorf("%s severity = %s, want error", f.ID, f.Severity)
+		severity := SeverityError
+		if f.ID == "EL6007" {
+			severity = SeverityWarning
+		}
+		if f.Severity != severity {
+			t.Errorf("%s severity = %s, want %s", f.ID, f.Severity, severity)
 		}
 	}
 	want = slices.Clone(want)
@@ -121,9 +132,16 @@ func TestGenerateDefectValidation(t *testing.T) {
 		{"837p", []string{"EL3006", " el3006 "}, "duplicate"},
 		{"hl7v2", []string{"EL6004", "EL6004"}, "duplicate"},
 		{"837p", []string{"EL3006,EL3007"}, "unsupported"},
+		{"edifact", []string{"EL6007"}, "only supported for hl7v2"},
+		{"837p", []string{"EL6007"}, "only supported for hl7v2"},
+		{"hl7v2", []string{"EL7010"}, "only supported for edifact"},
+		{"hl7v2", []string{"EL6007", " el6007 "}, "duplicate"},
+		{"edifact", []string{"EL7010", "el7010"}, "duplicate"},
+		{"hl7v2", []string{"EL6007"}, "defect EL6007 needs at least 2 messages"},
+		{"edifact", []string{"EL7006", "EL7010"}, "defect EL7010 needs at least 2 messages"},
 	} {
 		var b bytes.Buffer
-		err := Generate(&b, GenerateOptions{Kind: tc.kind, Defects: tc.defects})
+		err := Generate(&b, GenerateOptions{Kind: tc.kind, Count: 1, Defects: tc.defects})
 		if err == nil || !strings.Contains(err.Error(), tc.want) || b.Len() != 0 {
 			t.Errorf("%+v: error=%v, wrote %d bytes", tc, err, b.Len())
 		}
@@ -133,4 +151,28 @@ func TestGenerateDefectValidation(t *testing.T) {
 		t.Fatal(err)
 	}
 	requireGeneratedFindings(t, Lint("normalized", b.Bytes(), Options{}), []string{"EL3006"})
+}
+
+func TestGenerateDuplicateControlDefects(t *testing.T) {
+	for _, tc := range []struct{ kind, id, record string }{
+		{"hl7v2", "EL6007", "MSH"},
+		{"edifact", "EL7010", "UNH"},
+	} {
+		kind, id := tc.kind, tc.id
+		var b bytes.Buffer
+		if err := Generate(&b, GenerateOptions{Kind: kind, Count: 3, Defects: []string{id}}); err != nil {
+			t.Fatal(err)
+		}
+		rep := Lint("dup", b.Bytes(), Options{})
+		requireGeneratedFindings(t, rep, []string{id})
+		streamed, err := LintReader("dup", bytes.NewReader(b.Bytes()), Options{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		requireGeneratedFindings(t, streamed, []string{id})
+		got, want := streamed.Findings[0], rep.Findings[0]
+		if got.Record != tc.record || got.Line != want.Line || got.RecordNumber != want.RecordNumber {
+			t.Errorf("%s: Lint %+v and LintReader %+v disagree", id, rep.Findings[0], streamed.Findings[0])
+		}
+	}
 }

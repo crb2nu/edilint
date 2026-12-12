@@ -16,6 +16,11 @@ from its first tag.
   finding sits on the repeating header and names the first record. Empty IDs,
   messages outside any batch and files with no batch envelope are not checked.
   State is bounded by `StreamLimits` (`hl7batch.go`, `rules.go`, `finding.go`).
+- `edilint gen` and `Generate` inject `EL6007` (hl7v2: the second MSH-10
+  repeats the first) and `EL7010` (edifact: the second UNH-1 and UNT-2 repeat
+  the first reference). Both need at least 2 messages and are refused before
+  writing otherwise. Each still yields exactly one finding; EL6007 is a warning
+  (`generate.go`, `cmd/edilint/gen.go`, `README.md`).
 
 ### Security
 

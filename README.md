@@ -465,6 +465,7 @@ edilint --no-config bad-counts.x12  # exits 1, reports EL3006 and EL3007
 edilint fix --write bad-counts.x12
 edilint --no-config bad-counts.x12  # exits 0 after the counts are repaired
 edilint gen hl7v2 --messages 5 --defect EL6003 > bad-batch.hl7
+edilint gen edifact --messages 3 --defect EL7010 > dup-reference.edi
 ```
 
 | Kind | Defect | Generated change |
@@ -475,18 +476,25 @@ edilint gen hl7v2 --messages 5 --defect EL6003 > bad-batch.hl7
 | `837p`, `835` | [EL3008](docs/rules/EL3008.md) | IEA01 overstates the group count by one |
 | `hl7v2` | [EL6003](docs/rules/EL6003.md) | BTS-1 overstates the message count by one |
 | `hl7v2` | [EL6004](docs/rules/EL6004.md) | FTS-1 overstates the batch count by one |
+| `hl7v2` | [EL6007](docs/rules/EL6007.md) | Second MSH-10 repeats the first message's control ID (a warning) |
 | `edifact` | [EL7003](docs/rules/EL7003.md) | First UNT-1 overstates the message segment count by one |
 | `edifact` | [EL7005](docs/rules/EL7005.md) | UNZ-1 overstates the message count by one |
 | `edifact` | [EL7006](docs/rules/EL7006.md) | First UNT-2 differs from its UNH-1 reference |
+| `edifact` | [EL7010](docs/rules/EL7010.md) | Second UNH-1 and UNT-2 repeat the first message's reference |
 
-With default lint settings, each selected defect produces exactly one error
-finding and no unrelated findings. Selection order does not change the output.
+With default lint settings, each selected defect produces exactly one finding
+and no unrelated findings. Every finding is an error except EL6007, which is a
+warning. Selection order does not change the output.
 IDs are case-insensitive; unsupported, duplicate, or cross-format selections
-fail before writing. Generation still exits 0 when the requested fixture is
-written successfully; linting the defective fixture exits 1. `fix` repairs the
-X12/HL7 count defects and EDIFACT EL7003/EL7005, but does not guess which control
-reference is right for EL3005 or EL7006. EDIFACT message defects affect only the
-first UNT, regardless of the message count.
+fail before writing. EL6007 and EL7010 need at least 2 messages; with fewer,
+generation fails before writing. Generation still exits 0 when the requested
+fixture is written successfully; linting the defective fixture exits 1. Because
+warnings fail a run by default, that includes a fixture with only EL6007; pass
+`--allow-warnings` to lint it with exit 0. `fix` repairs the X12/HL7 count
+defects and EDIFACT EL7003/EL7005, but does not guess which control reference
+is right for EL3005, EL6007, EL7006, or EL7010. EDIFACT trailer defects affect
+only the first UNT, and EL6007 and EL7010 only the second message, regardless
+of the message count.
 
 ### fmt
 
@@ -1172,6 +1180,9 @@ empty date select the same defaults as the CLI. Invalid options return an error 
 writing; writer failures, including the final flush, are returned to the caller.
 Set `Defects: []string{"EL3006", "EL3007"}` to request intentional errors using
 the same supported IDs as the CLI. An empty slice leaves generation clean.
+`Defects: []string{"EL6007"}` (hl7v2) or `[]string{"EL7010"}` (edifact) repeats
+the first message's control ID in the second message and needs `Count` of at
+least 2.
 
 ## Repository
 
