@@ -983,7 +983,7 @@ and [public 0085 code list](https://service.gefeg.com/jwg1/Archive/cl/v3/21a/cl1
 
 HL7 ACKs acknowledge individual messages. `EL6005` references `ERR-3` code
 `101` only for an empty MSH-2 field. Other separator defects and batch/file
-headers, trailers, and count errors (`EL6001`–`EL6004`, `EL6006`, `EL6007`) require
+headers, trailers, and count errors (`EL6001`–`EL6004`, `EL6006`–`EL6008`) require
 partner-specific handling; they do not have a universal ACK code. Response
 batches may acknowledge all messages or only those with errors, or sites may
 use a manual batch report. `ERR-3` identifies the error and does not determine
@@ -1033,6 +1033,7 @@ characters is broken on its own.
 | `EL6005` | `hl7batch.separator` | error | hl7v2 | FHS, BHS and MSH headers disagree on the field separator or the encoding characters, or a header's encoding characters are malformed. Split-and-merge tooling reads every message with the first header's separators, so a disagreeing message is misparsed. |
 | `EL6006` | `hl7batch.stray-message` | warning | hl7v2 | MSH appears outside any open batch in a file that uses batch envelopes, so batch-aware readers will not process it. |
 | `EL6007` | `hl7batch.duplicate-control-id` | warning | hl7v2 | MSH-10 repeats within one batch, or BHS-11 within one file, so acknowledgments that name a message or batch by its control ID are ambiguous. |
+| `EL6008` | `hl7batch.missing-control-id` | warning | hl7v2 | MSH-10 is empty on a message inside a batch, or BHS-11 is empty, so an acknowledgment cannot name the message or batch it answers. |
 
 ### edifact
 

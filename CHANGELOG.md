@@ -16,6 +16,18 @@ from its first tag.
   finding sits on the repeating header and names the first record. Empty IDs,
   messages outside any batch and files with no batch envelope are not checked.
   State is bounded by `StreamLimits` (`hl7batch.go`, `rules.go`, `finding.go`).
+- `EL6008` (`hl7batch.missing-control-id`, warning) reports an empty MSH-10
+  on a message inside a batch, or an empty BHS-11, since an acknowledgment
+  cannot name a message or batch without one. A header too short to carry the
+  field counts as empty. Messages outside any batch, files with no batch
+  envelope and FHS-11 are not checked (`hl7batch.go`, `rules.go`,
+  `finding.go`).
+
+### Fixed
+
+- `edilint gen`, `Generate`, the HL7 test fixtures and the rule-page examples
+  wrote the file and batch control IDs in FHS-10 and BHS-10; they now go in
+  FHS-11 and BHS-11 (`generate.go`, `internal/rulesdoc/examples.go`).
 - `edilint gen` and `Generate` inject `EL6007` (hl7v2: the second MSH-10
   repeats the first) and `EL7010` (edifact: the second UNH-1 and UNT-2 repeat
   the first reference). Both need at least 2 messages and are refused before
