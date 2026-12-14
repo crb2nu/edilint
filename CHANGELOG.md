@@ -22,17 +22,17 @@ from its first tag.
   field counts as empty. Messages outside any batch, files with no batch
   envelope and FHS-11 are not checked (`hl7batch.go`, `rules.go`,
   `finding.go`).
+- `edilint gen` and `Generate` inject `EL6007` (hl7v2: the second MSH-10
+  repeats the first) and `EL7010` (edifact: the second UNH-1 and UNT-2 repeat
+  the first reference). Both need at least 2 messages and are refused before
+  writing otherwise. Each still yields exactly one finding; EL6007 is a warning
+  (`generate.go`, `cmd/edilint/gen.go`, `README.md`).
 
 ### Fixed
 
 - `edilint gen`, `Generate`, the HL7 test fixtures and the rule-page examples
   wrote the file and batch control IDs in FHS-10 and BHS-10; they now go in
   FHS-11 and BHS-11 (`generate.go`, `internal/rulesdoc/examples.go`).
-- `edilint gen` and `Generate` inject `EL6007` (hl7v2: the second MSH-10
-  repeats the first) and `EL7010` (edifact: the second UNH-1 and UNT-2 repeat
-  the first reference). Both need at least 2 messages and are refused before
-  writing otherwise. Each still yields exactly one finding; EL6007 is a warning
-  (`generate.go`, `cmd/edilint/gen.go`, `README.md`).
 
 ### Security
 
