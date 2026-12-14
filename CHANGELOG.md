@@ -32,7 +32,8 @@ from its first tag.
 
 - `edilint gen`, `Generate`, the HL7 test fixtures and the rule-page examples
   wrote the file and batch control IDs in FHS-10 and BHS-10; they now go in
-  FHS-11 and BHS-11 (`generate.go`, `internal/rulesdoc/examples.go`).
+  FHS-11 and BHS-11, and the file header comment moves from FHS-9 to FHS-10
+  (`generate.go`, `internal/rulesdoc/examples.go`, `testdata/`).
 
 ### Security
 
