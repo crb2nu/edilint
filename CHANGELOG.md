@@ -34,6 +34,10 @@ from its first tag.
   wrote the file and batch control IDs in FHS-10 and BHS-10; they now go in
   FHS-11 and BHS-11, and the file header comment moves from FHS-9 to FHS-10
   (`generate.go`, `internal/rulesdoc/examples.go`, `testdata/`).
+- An X12 `ST` that follows its group's `GE` now gets only the "ST appears
+  outside a GS functional group" finding. It is no longer checked against the
+  closed group's ST02 control numbers (a false `EL3009`) and no longer counts
+  toward that group's transaction sets (`x12.go`, `x12_test.go`).
 
 ### Security
 

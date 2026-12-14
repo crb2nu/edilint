@@ -170,6 +170,30 @@ func TestX12DuplicateControlNumbers(t *testing.T) {
 		}
 	})
 
+	t.Run("repeated ST02 inside one open group", func(t *testing.T) {
+		input := isa("000000001", "260115", "1430") + "\n" +
+			"GS*HP*A*B*20260115*1430*1*X*005010X222A1~\n" +
+			"ST*837*0001~\nSE*2*0001~\nST*837*0001~\nSE*2*0001~\nGE*2*1~\n" +
+			"IEA*1*000000001~\n"
+		rep := Lint("test", []byte(input), Options{})
+		requireRule(t, rep, RuleDupControl, 1)
+		requireRule(t, rep, RuleEnvelopeNesting, 0)
+	})
+
+	t.Run("ST after GE is not checked against the closed group", func(t *testing.T) {
+		input := isa("000000001", "260115", "1430") + "\n" +
+			"GS*HP*A*B*20260115*1430*1*X*005010X222A1~\n" +
+			"ST*837*0001~\nSE*2*0001~\nGE*1*1~\n" +
+			"ST*837*0001~\nSE*2*0001~\nIEA*1*000000001~\n"
+		rep := Lint("test", []byte(input), Options{})
+		requireRule(t, rep, RuleDupControl, 0)
+		requireRule(t, rep, RuleGroupCount, 0) // GE01=1 still matches the closed group
+		requireRule(t, rep, RuleEnvelopeNesting, 1)
+		if f := firstOf(rep, RuleEnvelopeNesting); !strings.Contains(f.Message, "ST appears outside a GS functional group") {
+			t.Errorf("message = %q", f.Message)
+		}
+	})
+
 	t.Run("duplicate GS06 within an interchange", func(t *testing.T) {
 		input := isa("000000001", "260115", "1430") + "\n" +
 			"GS*HP*A*B*20260115*1430*7*X*005010X221A1~\nST*835*0001~\nSE*2*0001~\nGE*1*7~\n" +
