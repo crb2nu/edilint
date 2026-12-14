@@ -122,10 +122,12 @@ func checkX12Envelope(s *source, opts Options, rep *Report) {
 			if st.open {
 				reportUnclosed(rep, st.rec, "ST", "SE")
 			}
-			gs.children++
 			st = envelopeLevel{open: true, rec: r, control: elem(f, 2), children: 1}
 			checkControlPresent(rep, r, "ST02 transaction set control number", st.control)
-			if gs.seen != nil {
+			// A stray ST belongs to no group, so it neither counts toward nor
+			// collides with the control numbers of a group that already closed.
+			if gs.open {
+				gs.children++
 				checkDuplicate(s, rep, r, "ST02", st.control, gs.seen, "functional group")
 			}
 
