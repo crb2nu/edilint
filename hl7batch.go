@@ -49,6 +49,13 @@ func checkHL7Batch(s *source, rep *Report) {
 
 		switch r.ID {
 		case "FHS":
+			// A new file closes a batch left open in the previous one, so
+			// the next file's messages are not counted into it.
+			if bhs.open {
+				reportBatchUnclosed(rep, bhs.rec, "BHS", "BTS")
+				bhs = envelopeLevel{}
+				messageIDs = nil
+			}
 			if fhs.open {
 				reportBatchUnclosed(rep, fhs.rec, "FHS", "FTS")
 			}

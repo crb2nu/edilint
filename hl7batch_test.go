@@ -303,3 +303,57 @@ func TestHL7BatchMissingControlID(t *testing.T) {
 		})
 	}
 }
+
+func TestHL7BatchFHSClosesOpenBatch(t *testing.T) {
+	fhs := func(id string) string { return "FHS|^~\\&|A|B|C|D|20260115143000||||" + id + "\n" }
+	bhs := func(id string) string { return "BHS|^~\\&|A|B|C|D|20260115143000||||" + id + "\n" }
+	msh := func(id string) string {
+		return "MSH|^~\\&|A|B|C|D|20260115143000||ADT^A08|" + id + "|P|2.5.1\n"
+	}
+	type at struct {
+		Rule   string
+		Record string
+		Line   int
+	}
+	tests := []struct {
+		name string
+		body string
+		want []at
+	}{
+		// The first batch and its file are both left open, and the first
+		// batch is reported once; the second file's message is not counted
+		// into it, so BTS-1 agrees with its own batch. Findings come back in
+		// line order.
+		{"FHS while a batch is open",
+			fhs("F1") + bhs("B1") + msh("M1") + fhs("F2") + bhs("B2") + msh("M2") + "BTS|1\nFTS|1\n",
+			[]at{{RuleBatchUnclosed, "FHS", 1}, {RuleBatchUnclosed, "BHS", 2}}},
+		// Without a BHS of its own to close the first batch, the second
+		// file's message used to join it silently and BTS-1 was checked
+		// against both files' messages.
+		{"FHS while a batch is open, message before the next BHS",
+			fhs("F1") + bhs("B1") + msh("M1") + fhs("F2") + msh("M2") + bhs("B2") + msh("M3") + "BTS|1\nFTS|1\n",
+			[]at{{RuleBatchUnclosed, "FHS", 1}, {RuleBatchUnclosed, "BHS", 2}, {RuleBatchStrayMessage, "MSH", 5}}},
+		{"FHS while a batch is open, BTS in the next file",
+			fhs("F1") + bhs("B1") + msh("M1") + fhs("F2") + msh("M2") + "BTS|1\nFTS|0\n",
+			[]at{{RuleBatchUnclosed, "FHS", 1}, {RuleBatchUnclosed, "BHS", 2}, {RuleBatchStrayMessage, "MSH", 5},
+				{RuleBatchUnopened, "BTS", 6}}},
+		{"two well-formed files",
+			fhs("F1") + bhs("B1") + msh("M1") + "BTS|1\nFTS|1\n" + fhs("F2") + bhs("B2") + msh("M2") + "BTS|1\nFTS|1\n",
+			nil},
+		{"file with no BHS",
+			fhs("F1") + msh("M1") + "FTS|0\n",
+			[]at{{RuleBatchStrayMessage, "MSH", 2}}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			rep := Lint("batch.hl7", []byte(tc.body), Options{})
+			var got []at
+			for _, f := range rep.Findings {
+				got = append(got, at{f.Rule, f.Record, f.Line})
+			}
+			if !reflect.DeepEqual(got, tc.want) {
+				t.Errorf("findings = %+v, want %+v", got, tc.want)
+			}
+		})
+	}
+}
