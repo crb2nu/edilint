@@ -199,6 +199,11 @@
     "fix": "Give each message in a batch its own MSH-10 and each batch in a file its own BHS-11, so acknowledgments (MSA-2) name exactly one message.",
     "false_positives": "A sender that restarts MSH-10 for every batch is fine, because the scope is one batch. Plain message streams without batch envelopes, messages outside any batch, and empty IDs are never checked."
   },
+  "EL6008": {
+    "example": "BHS|^~\\&\rMSH|^~\\&|...|ADT^A08||P|2.5.1\rBTS|1  (MSH-10 is empty inside a batch)",
+    "fix": "Assign every message in a batch its own MSH-10 and every batch its own BHS-11, so an acknowledgment (MSA-2) can name what it answers.",
+    "false_positives": "A partner that only acknowledges whole batches may not need message control IDs. Plain message streams without batch envelopes, messages outside any batch, and FHS-11 are never checked."
+  },
   "EL7001": {
     "example": "UNH+1+INVOIC:D:96A:UN'  (inside UNB, but no UNT follows)",
     "fix": "Restore the matching UNT, UNE, and UNZ trailers for open headers after confirming the export is complete. Recheck counts and control references.",

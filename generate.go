@@ -232,8 +232,8 @@ func generate835(g *fixtureWriter, opts GenerateOptions, date time.Time) {
 
 func generateHL7(g *fixtureWriter, opts GenerateOptions, date time.Time) {
 	stamp := date.Format("20060102") + "120000"
-	g.segment("FHS|^~\\&|SYNTHETIC|TESTFACILITY|RECEIVER|TESTFACILITY|%s||SYNTHETIC TEST DATA|FILE%09d", stamp, opts.ControlNumber)
-	g.segment("BHS|^~\\&|SYNTHETIC|TESTFACILITY|RECEIVER|TESTFACILITY|%s|||BATCH%09d", stamp, opts.ControlNumber)
+	g.segment("FHS|^~\\&|SYNTHETIC|TESTFACILITY|RECEIVER|TESTFACILITY|%s|||SYNTHETIC TEST DATA|FILE%09d", stamp, opts.ControlNumber)
+	g.segment("BHS|^~\\&|SYNTHETIC|TESTFACILITY|RECEIVER|TESTFACILITY|%s||||BATCH%09d", stamp, opts.ControlNumber)
 	for i := 1; i <= opts.Count && g.err == nil; i++ {
 		id := i
 		if i == 2 && g.defects["EL6007"] {

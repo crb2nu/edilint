@@ -75,7 +75,9 @@ func checkHL7Batch(s *source, rep *Report) {
 			}
 			batches++
 			bhs = envelopeLevel{open: true, rec: r}
-			checkBatchDuplicate(s, rep, r, "BHS-11", hl7HeaderValue(r, 11), batchIDs, "file")
+			id := hl7HeaderValue(r, 11)
+			checkBatchMissing(rep, r, "BHS-11", id, "batch")
+			checkBatchDuplicate(s, rep, r, "BHS-11", id, batchIDs, "file")
 			messageIDs = newControlIndex()
 
 		case "BTS":
@@ -91,7 +93,9 @@ func checkHL7Batch(s *source, rep *Report) {
 		case "MSH":
 			if bhs.open {
 				bhs.children++
-				checkBatchDuplicate(s, rep, r, "MSH-10", hl7HeaderValue(r, 10), messageIDs, "batch")
+				id := hl7HeaderValue(r, 10)
+				checkBatchMissing(rep, r, "MSH-10", id, "message")
+				checkBatchDuplicate(s, rep, r, "MSH-10", id, messageIDs, "batch")
 			} else if !strayReported {
 				rep.add(Finding{
 					Rule:     RuleBatchStrayMessage,
@@ -141,17 +145,43 @@ func checkBatchDuplicate(s *source, rep *Report, r record, element, value string
 	seen.values[strings.Clone(value)] = r.Ordinal
 }
 
+// checkBatchMissing reports an empty batch or message control ID. A header
+// too short to carry the field counts as empty. An acknowledgment names what
+// it answers by control ID, so an empty one cannot be acknowledged on its own.
+func checkBatchMissing(rep *Report, r record, element, value, unit string) {
+	if strings.TrimSpace(value) != "" {
+		return
+	}
+	rep.add(Finding{
+		Rule:     RuleBatchMissingControlID,
+		Severity: SeverityWarning,
+		Message: fmt.Sprintf("%s control ID is empty; acknowledgments name what they answer by control ID, "+
+			"so this %s cannot be acknowledged individually", element, unit),
+		Line: r.Line, RecordNumber: r.Ordinal, Record: r.ID,
+		Expected: "a non-empty " + element, Actual: value,
+	})
+}
+
 // hl7HeaderValue returns field n of an FHS, BHS or MSH, read with the
 // header's own field separator. The separator is field 1, so field n is the
-// (n-1)th piece of the split.
+// (n-1)th piece of the text split on it. It walks the separators instead of
+// splitting so that reading a header field does not allocate.
 func hl7HeaderValue(r record, n int) string {
 	if len(r.Text) < 4 {
 		return ""
 	}
-	if f := strings.Split(r.Text, string(r.Text[3])); n-1 < len(f) {
-		return f[n-1]
+	sep, rest := r.Text[3:4], r.Text
+	for i := 1; i < n; i++ {
+		j := strings.Index(rest, sep)
+		if j < 0 {
+			return ""
+		}
+		rest = rest[j+1:]
 	}
-	return ""
+	if j := strings.Index(rest, sep); j >= 0 {
+		return rest[:j]
+	}
+	return rest
 }
 
 // hl7Header is one FHS, BHS or MSH with its declared separators: the field

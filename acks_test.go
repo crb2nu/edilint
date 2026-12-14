@@ -158,7 +158,7 @@ func TestCrossFormatAcknowledgmentReferences(t *testing.T) {
 			t.Fatalf("missing qualified reference: %+v", tc)
 		})
 	}
-	for _, id := range []string{"EL6001", "EL6002", "EL6003", "EL6004", "EL6006", "EL6007", "EL2006", "EL7002", "EL7009"} {
+	for _, id := range []string{"EL6001", "EL6002", "EL6003", "EL6004", "EL6006", "EL6007", "EL6008", "EL2006", "EL7002", "EL7009"} {
 		if len(RuleAcks(id)) != 0 {
 			t.Errorf("%s must not promise a universal acknowledgment", id)
 		}

@@ -198,6 +198,10 @@ func catalog() []ruleEntry {
 			"MSH-10 repeats within one batch, or BHS-11 within one file, so acknowledgments that name " +
 				"a message or batch by its control ID are ambiguous. Messages outside a batch and files " +
 				"with no batch envelope are not checked."},
+		{"EL6008", RuleBatchMissingControlID, ClassHL7Batch, SeverityWarning, "hl7v2",
+			"MSH-10 is empty on a message inside a batch, or BHS-11 is empty, so an acknowledgment " +
+				"cannot name the message or batch it answers. Messages outside a batch, files with no " +
+				"batch envelope and FHS-11 are not checked."},
 
 		{"EL7001", RuleEdifactUnclosed, ClassEdifact, SeverityError, "edifact",
 			"UNB, UNG or UNH is never closed by a matching UNZ, UNE or UNT."},

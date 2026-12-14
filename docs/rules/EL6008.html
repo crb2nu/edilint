@@ -1,0 +1,38 @@
+<!doctype html>
+
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="MSH-10 is empty on a message inside a batch, or BHS-11 is empty, so an acknowledgment cannot name the message or batch it answers. Messages outside a batch, files with no batch envelope and FHS-11 are not checked.">
+  <title>EL6008 · hl7batch.missing-control-id · edilint</title>
+  <link rel="canonical" href="https://crb2nu.github.io/edilint/rules/EL6008.html">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header><a href="../index.html">edilint / rule reference</a></header>
+<main>
+  <p class="eyebrow">hl7batch / warning</p>
+  <h1>EL6008</h1>
+  <p class="rule-name"><code>hl7batch.missing-control-id</code></p>
+  <p class="formats">Applies to: hl7v2</p>
+  <h2>What it catches and why it matters</h2>
+  <p>MSH-10 is empty on a message inside a batch, or BHS-11 is empty, so an acknowledgment cannot name the message or batch it answers. Messages outside a batch, files with no batch envelope and FHS-11 are not checked.</p>
+  <h2>Failing example</h2>
+  <p>These synthetic fragments illustrate the defect; they are not complete interchange files. Backslash escapes name bytes such as <code>\r</code> (CR) and <code>\n</code> (LF).</p>
+  <pre>BHS|^~\&amp;MSH|^~\&amp;|...|ADT^A08||P|2.5.1BTS|1  (MSH-10 is empty inside a batch)</pre>
+  <h2>How to fix it</h2>
+  <p>Assign every message in a batch its own MSH-10 and every batch its own BHS-11, so an acknowledgment (MSA-2) can name what it answers.</p>
+  <h2>False positives and limits</h2>
+  <p>A partner that only acknowledges whole batches may not need message control IDs. Plain message streams without batch envelopes, messages outside any batch, and FHS-11 are never checked.</p>
+  <h2>Acknowledgments and suppression</h2>
+  <pre class="prose">No direct acknowledgment code is mapped for this rule.
+HL7 ACKs acknowledge individual messages. Batch/file envelope and count errors have no universal ACK code; response batches and error handling depend on the partner agreement. ERR-3 uses Table 0357 and does not determine the acknowledgment status in MSA-1.
+Sources: https://www.hl7.eu/refactored/ctrl.html (2.10.3.2) https://www.hl7.eu/refactored/segERR.html https://terminology.hl7.org/5.5.0/CodeSystem-v2-0357.html
+Suppress the rule with --disable EL6008, or list it under &#34;disable&#34; in .edilint.yml. To accept the occurrences a file already has without suppressing the rule, record them with --write-baseline and run with --baseline.
+Reference: https://crb2nu.github.io/edilint/rules/EL6008.html</pre>
+  <p><a href="../index.html#rules">All rules</a> · <a href="https://github.com/crb2nu/edilint#configuration-file">Configuration</a></p>
+</main>
+<footer>Envelope and file hygiene checks. No implementation-guide validation.</footer>
+</body>
+</html>

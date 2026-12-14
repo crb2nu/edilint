@@ -1,6 +1,8 @@
 package rulesdoc
 
-// hl7BatchDetails covers EL6001-EL6007.
+import "strings"
+
+// hl7BatchDetails covers EL6001-EL6008.
 func hl7BatchDetails() map[string]ruleDetail {
 	return map[string]ruleDetail{
 		"EL6001": {
@@ -44,6 +46,12 @@ func hl7BatchDetails() map[string]ruleDetail {
 			fix:      "Give each message in the batch its own MSH-10, and each batch in the file its own BHS-11. A repeat usually means a message was resent into the same batch or two exports were merged without renumbering.",
 			suppress: "When a partner matches acknowledgments by something other than the control ID. A sender that restarts MSH-10 for every batch is not reported, because the scope is one batch.",
 			example:  hl7Example(fhs, bhs, msh, pid, msh, pid, "BTS|2", "FTS|1"),
+		},
+		"EL6008": {
+			catches:  "An empty MSH-10 message control ID on a message inside a batch, or an empty BHS-11 batch control ID. An acknowledgment names the message it answers by that ID in MSA-2, so a message with no control ID cannot be acknowledged on its own. A header too short to carry the field counts as empty. Messages outside any batch, files with no batch envelope and FHS-11 are not checked.",
+			fix:      "Have the sending system assign every message in the batch an MSH-10 and every batch a BHS-11. An empty ID usually means the export template left the field blank or a header was truncated.",
+			suppress: "When a partner acknowledges the whole batch at once and never by individual message.",
+			example:  hl7Example(fhs, bhs, strings.Replace(msh, "|NGMSG0001|", "||", 1), pid, "BTS|1", "FTS|1"),
 		},
 	}
 }

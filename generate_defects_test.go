@@ -10,11 +10,12 @@ import (
 )
 
 func TestGenerateCleanBytesUnchanged(t *testing.T) {
-	// Digests captured before adding new formats or defect support.
+	// Digests captured before adding new formats or defect support; hl7v2
+	// recaptured when FHS and BHS control IDs moved to FHS-11 and BHS-11.
 	for kind, want := range map[string]string{
 		"837p":  "974140c263948d772e60d0bc34aea1d14cecfb3a73dff4cf37a2937c27fe5621",
 		"835":   "732199648207db3ba48e0f8a56fa5384ab0ab6e026b1b18cac81defc59580783",
-		"hl7v2": "e0fe75f68037400d140822c2cb23b9d5ffa59860127277da39992c1c3d5fa4e2",
+		"hl7v2": "7c84213b2c015909547833299d25b43a6129047e7f98337a3db88b4f61a83058",
 	} {
 		var b bytes.Buffer
 		if err := Generate(&b, GenerateOptions{Kind: kind}); err != nil {
