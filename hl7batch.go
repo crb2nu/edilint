@@ -263,8 +263,8 @@ func parseHL7Header(r record) (hl7Header, bool) {
 
 // checkHL7Encoding validates one header's encoding characters: four of them
 // (component, repetition, escape, subcomponent), or five when the truncation
-// character of v2.7 is declared, all distinct and none equal to the field
-// separator.
+// character of v2.7 is declared, none a letter or digit, all distinct and
+// none equal to the field separator.
 func checkHL7Encoding(rep *Report, h hl7Header) {
 	element := h.rec.ID + "-2"
 	bad := func(reason string) {
@@ -286,6 +286,13 @@ func checkHL7Encoding(rep *Report, h hl7Header) {
 	default:
 		bad(fmt.Sprintf("expected 4 or 5 characters, got %d", len(h.encoding)))
 		return
+	}
+
+	for i := 0; i < len(h.encoding); i++ {
+		if c := h.encoding[i]; isAlphanumericByte(c) {
+			bad(fmt.Sprintf("encoding character %q is a letter or digit", string(rune(c))))
+			return
+		}
 	}
 
 	seen := map[byte]bool{}

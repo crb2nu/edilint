@@ -45,6 +45,11 @@ from its first tag.
   input does. Messages and a `BTS` from the next file are no longer counted into
   the old batch, which used to hide the stray message and check `BTS-1` against
   messages from both files (`hl7batch.go`, `hl7batch_test.go`).
+- HL7v2 encoding characters (`MSH-2`, `FHS-2`, `BHS-2`) that include a
+  letter or digit are now reported as `EL6005` (`hl7batch.separator`), as X12
+  and EDIFACT delimiters already are. A header such as `MSH|A~\&|` used to
+  pass, although a letter as the component separator splits ordinary data
+  (`hl7batch.go`, `hl7batch_test.go`).
 
 ### Security
 

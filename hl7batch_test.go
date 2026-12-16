@@ -157,6 +157,61 @@ func TestHL7HeaderSeparatorConsistency(t *testing.T) {
 	}
 }
 
+func TestHL7EncodingAlphanumeric(t *testing.T) {
+	msh := func(enc string) string {
+		return "MSH|" + enc + "|A|B|C|D|20260115143000||ADT^A08|M1|P|2.7\n"
+	}
+	tests := []struct {
+		name   string
+		body   string
+		record string
+		char   string
+	}{
+		{"letter as the component character", msh(`A~\&`), "MSH", `"A"`},
+		{"digit as the truncation character", msh(`^~\&9`), "MSH", `"9"`},
+		{"several alphanumerics are reported once", msh(`ab\&`), "MSH", `"a"`},
+		{
+			"letter in an FHS",
+			"FHS|^x\\&|A|B|C|D|20260115143000||||F1\n" + msh(`^x\&`) + "FTS|1\n",
+			"FHS", `"x"`,
+		},
+		{
+			"digit in a BHS",
+			"BHS|^~1&|A|B|C|D|20260115143000||||B1\n" + msh(`^~1&`) + "BTS|1\n",
+			"BHS", `"1"`,
+		},
+		{"conventional characters are clean", msh(`^~\&`), "", ""},
+		{"unusual punctuation is clean", msh(`$%*!`), "", ""},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			rep := Lint("enc.hl7", []byte(tc.body), Options{})
+			var got []Finding
+			for _, f := range rep.Findings {
+				if f.Rule == RuleBatchSeparator && f.Record == tc.record {
+					got = append(got, f)
+				}
+			}
+			if tc.record == "" {
+				if n := countRule(rep, RuleBatchSeparator); n != 0 {
+					t.Fatalf("%s findings = %d, want 0: %v", RuleBatchSeparator, n, ruleNames(rep))
+				}
+				return
+			}
+			if len(got) != 1 {
+				t.Fatalf("%s findings on %s = %d, want 1: %v", RuleBatchSeparator, tc.record, len(got), ruleNames(rep))
+			}
+			f := got[0]
+			if !strings.Contains(f.Message, tc.char+" is a letter or digit") {
+				t.Errorf("message %q does not name %s as a letter or digit", f.Message, tc.char)
+			}
+			if f.Severity != SeverityError || f.Expected != `^~\&` {
+				t.Errorf("severity %v, expected %q; want error, %q", f.Severity, f.Expected, `^~\&`)
+			}
+		})
+	}
+}
+
 func TestHL7BatchDuplicateControlID(t *testing.T) {
 	fhs := func(id string) string { return "FHS|^~\\&|A|B|C|D|20260115143000||||" + id + "\n" }
 	bhs := func(id string) string { return "BHS|^~\\&|A|B|C|D|20260115143000||||" + id + "\n" }
