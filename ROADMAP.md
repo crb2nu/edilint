@@ -10,11 +10,9 @@ and are non-negotiable.
 
 ## Current Status
 
-The latest published release is `v0.7.0` (2026-12-01, America/New_York).
-Install with `go install github.com/crb2nu/edilint/cmd/edilint@v0.7.0`, or use
-its [release archives](https://github.com/crb2nu/edilint/releases/tag/v0.7.0).
-`v0.8.0` is prepared on main (CHANGELOG dated 2026-12-16) and is published
-when its tag is pushed.
+The latest published release is `v0.8.0` (2026-12-16, America/New_York).
+Install with `go install github.com/crb2nu/edilint/cmd/edilint@v0.8.0`, or use
+its [release archives](https://github.com/crb2nu/edilint/releases/tag/v0.8.0).
 
 On 2026-11-03 `.gitlab-ci.yml` gained its first `workflow:` block (GitLab
 !38): push pipelines on Mills' `mills-mq/` train refs are refused, so a
@@ -531,11 +529,16 @@ landed as GitLab !54.
   false `EL3009` on an `ST` after `GE`. !62 (`ed627cd1`,
   `bl-edilint-hl7-fhs-closes-open-batch-202612`): an `FHS` closes an open
   batch as `EL6001`.
-- [ ] **Push the annotated `v0.8.0` tag to `origin` per `docs/releasing.md`**
-  — after the `chore(release): prepare v0.8.0` merge commit has a green
-  GitLab main pipeline and a green GitHub `ci` run (`release ready`
-  included). Then confirm the release page, `ghcr.io/crb2nu/edilint:0.8.0`,
-  the tag's `action-smoke` run and the tap cask, and record them here.
+- [x] **Push the annotated `v0.8.0` tag to `origin` per `docs/releasing.md`**
+  — published 2026-12-16. The tag is on `1faf16b4`, the merge of GitLab !63,
+  which landed after the `chore(release): prepare v0.8.0` merge request
+  (GitLab !64, `50fe44bd`) and added its `EL6005` entry for HL7 encoding
+  characters that are letters or digits to the 0.8.0 CHANGELOG section.
+  GitHub `release` run 49851620184 published the release, marked Latest,
+  with the six CLI archives, the wasm archive and `checksums.txt`;
+  `ghcr.io/crb2nu/edilint:0.8.0` carries linux/amd64 and linux/arm64; the
+  tag's `action-smoke` run 49851620038 is green; the tap cask is at 0.8.0;
+  and the Go proxy lists v0.8.0.
 - [ ] **v1.0 exit evidence** — a listing on awesome-edi, one factual
   announcement (the field guide is a long-form post on flexinfer.ai; whether
   it counts is the maintainer's call), and one documented pre-send catch.
