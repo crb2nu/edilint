@@ -1,6 +1,6 @@
 # edilint Roadmap — swarm spec (2026-08-01)
 
-> Last Updated: 2026-12-01
+> Last Updated: 2026-12-16
 > Tier: 1 (see workspace AGENTS.md "Portfolio Tiers")
 > Tracking: [open issues](https://github.com/crb2nu/edilint/issues) — none on 2026-10-31; the Now list below is the backlog. Mills reads only GitLab issues on libs/edilint labeled `mills-eligible`, never GitHub.
 
@@ -13,6 +13,8 @@ and are non-negotiable.
 The latest published release is `v0.7.0` (2026-12-01, America/New_York).
 Install with `go install github.com/crb2nu/edilint/cmd/edilint@v0.7.0`, or use
 its [release archives](https://github.com/crb2nu/edilint/releases/tag/v0.7.0).
+`v0.8.0` is prepared on main (CHANGELOG dated 2026-12-16) and is published
+when its tag is pushed.
 
 On 2026-11-03 `.gitlab-ci.yml` gained its first `workflow:` block (GitLab
 !38): push pipelines on Mills' `mills-mq/` train refs are refused, so a
@@ -74,6 +76,21 @@ v2.20.3, which renders the cask's `zap :not_required` (GitLab !54,
 request dated the CHANGELOG section, moved every README version pin to
 `v0.7.0` and updated this status. It left `action.yml` alone, which is what
 !50 was for. The tag and the publication checks follow
+[Releasing](docs/releasing.md).
+
+Version `v0.8.0` adds two HL7v2 batch rules: `EL6007` for an MSH-10 or
+BHS-11 control ID repeated within its scope (GitLab !58, `d33df9b2`,
+2026-12-12) and `EL6008` for an empty MSH-10 inside a batch or an empty
+BHS-11 (GitLab !60, `74b3f00d`, 2026-12-14). `edilint gen` injects `EL6007`
+and `EL7010` and writes the file and batch control IDs in FHS-11 and BHS-11
+(GitLab !59, `36e9dfaf`, 2026-12-12). An X12 `ST` after its group's `GE` no
+longer gets a false `EL3009` (GitLab !61, `183a6a21`, 2026-12-14), and an
+`FHS` that arrives while a batch is open closes it as `EL6001` (GitLab !62,
+`ed627cd1`, 2026-12-14). CI and release builds move to Go 1.26.12 for five
+`net/http` and `mime/multipart` advisories (GitLab !57, `59b80a03`,
+2026-12-11). The `chore(release): prepare v0.8.0` merge request dated the
+CHANGELOG section, moved every README version pin to `v0.8.0` and updated
+this status. The tag and the publication checks follow
 [Releasing](docs/releasing.md).
 
 `git log` records merged workstreams B (rule system foundation), A (HL7v2 batch
@@ -502,6 +519,23 @@ landed as GitLab !54.
   explicitly, so the no-input fallback above is still unproven), and the tap
   cask at 0.7.0. The tap's `cask` run 46704049222 is red on the Intel job for
   the Homebrew-version reason in Current Status; tap PR #3 is the fix.
+- [x] **Six rows through the Mills lane for `v0.8.0`** (2026-12-11 to
+  2026-12-14, UTC), recorded in the 0.8.0 CHANGELOG: GitLab !57 (`59b80a03`,
+  `bl-edilint-go-1-26-12-vulnerability-job-202612`): Go 1.26.12 in CI and
+  release builds. !58 (`d33df9b2`,
+  `bl-edilint-hl7-duplicate-control-id-202612`): the new rule `EL6007`. !59
+  (`36e9dfaf`, `bl-edilint-gen-duplicate-control-defects-202612`): `edilint
+  gen` injects `EL6007` and `EL7010`. !60 (`74b3f00d`,
+  `bl-edilint-hl7-missing-control-id-202612`): the new rule `EL6008`. !61
+  (`183a6a21`, `bl-edilint-x12-st-after-ge-spurious-duplicate-202612`): no
+  false `EL3009` on an `ST` after `GE`. !62 (`ed627cd1`,
+  `bl-edilint-hl7-fhs-closes-open-batch-202612`): an `FHS` closes an open
+  batch as `EL6001`.
+- [ ] **Push the annotated `v0.8.0` tag to `origin` per `docs/releasing.md`**
+  — after the `chore(release): prepare v0.8.0` merge commit has a green
+  GitLab main pipeline and a green GitHub `ci` run (`release ready`
+  included). Then confirm the release page, `ghcr.io/crb2nu/edilint:0.8.0`,
+  the tag's `action-smoke` run and the tap cask, and record them here.
 - [ ] **v1.0 exit evidence** — a listing on awesome-edi, one factual
   announcement (the field guide is a long-form post on flexinfer.ai; whether
   it counts is the maintainer's call), and one documented pre-send catch.

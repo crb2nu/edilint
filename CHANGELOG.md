@@ -8,6 +8,8 @@ from its first tag.
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-16
+
 ### Added
 
 - `EL6007` (`hl7batch.duplicate-control-id`, warning) reports an MSH-10
