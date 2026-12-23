@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	osexec "os/exec"
 	"strings"
 	"testing"
@@ -17,7 +18,8 @@ func TestNoNetworkImports(t *testing.T) {
 	out, err := osexec.Command(goTool, "list", "-deps", ".").Output()
 	if err != nil {
 		msg := err.Error()
-		if ee, ok := err.(*osexec.ExitError); ok {
+		var ee *osexec.ExitError
+		if errors.As(err, &ee) {
 			msg += ": " + strings.TrimSpace(string(ee.Stderr))
 		}
 		t.Fatalf("go list -deps .: %s", msg)
