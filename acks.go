@@ -165,6 +165,9 @@ var ruleAcks = map[string][]Ack{
 		{"UCF.0085", "26", "duplicate group reference detected within the interchange"},
 		{"UCM.0085", "26", "duplicate message reference detected within the group or interchange"},
 	},
+	RuleID(RuleEdifactDateTime): {
+		{"UCI.0085", "12", "invalid value in the UNB date or time of preparation"},
+	},
 	RuleID(RuleEdifactNesting): {
 		{"UCI.0085", "30", "functional groups and messages mixed at the same level in the interchange"},
 	},

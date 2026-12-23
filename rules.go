@@ -231,6 +231,9 @@ func catalog() []ruleEntry {
 			"A UNB-5 interchange reference repeats within the file, a UNG-5 group reference " +
 				"repeats within its interchange, or a UNH-1 message reference repeats within its " +
 				"functional group, or within its interchange when no groups are used."},
+		{"EL7011", RuleEdifactDateTime, ClassEdifact, SeverityError, "edifact",
+			"The UNB-4 date of preparation is not a real YYMMDD or CCYYMMDD date, or the " +
+				"time of preparation is not a real HHMM time."},
 	}
 }
 

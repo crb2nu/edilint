@@ -329,6 +329,7 @@ func checkEdifactEnvelope(s *source, rep *Report) {
 				})
 			}
 			checkEdifactDuplicate(s, rep, r, "UNB-5", unb.control, seenUNB, "file")
+			checkEdifactDateTime(s, rep, r, elem(f, 4))
 
 		case "UNZ":
 			if !unb.open {
@@ -564,6 +565,88 @@ func compareEdifactCount(rep *Report, r record, rule, element, declared string, 
 		Line: r.Line, RecordNumber: r.Ordinal, Record: r.ID,
 		Expected: strconv.Itoa(n), Actual: strconv.Itoa(actual),
 	})
+}
+
+// checkEdifactDateTime validates the UNB-4 date and time of preparation
+// (S004): a YYMMDD or CCYYMMDD calendar date, then an HHMM time. An empty
+// element or component is left alone; presence is a different question.
+func checkEdifactDateTime(s *source, rep *Report, r record, value string) {
+	parts := strings.Split(value, string(s.Edifact.Component))
+	date := strings.TrimSpace(parts[0])
+	time := ""
+	if len(parts) > 1 {
+		time = strings.TrimSpace(parts[1])
+	}
+	bad := func(element, v, shape, reason string) {
+		rep.add(Finding{
+			Rule:     RuleEdifactDateTime,
+			Severity: SeverityError,
+			Message:  fmt.Sprintf("%s is %q: %s (expected %s)", element, v, reason, shape),
+			Line:     r.Line, RecordNumber: r.Ordinal, Record: r.ID,
+			Expected: shape, Actual: v,
+		})
+	}
+	if reason := edifactDateProblem(date); reason != "" {
+		bad("UNB-4 date (0017)", date, "YYMMDD or CCYYMMDD", reason)
+	}
+	if reason := edifactTimeProblem(time); reason != "" {
+		bad("UNB-4 time (0019)", time, "HHMM", reason)
+	}
+}
+
+// edifactDateProblem explains why a YYMMDD or CCYYMMDD date is not a real
+// calendar date, or returns "" when it is one or is empty.
+func edifactDateProblem(v string) string {
+	if v == "" {
+		return ""
+	}
+	if (len(v) != 6 && len(v) != 8) || !allDigits(v) {
+		return fmt.Sprintf("expected 6 or 8 digits, got %d character(s)", len(v))
+	}
+	var year int
+	if len(v) == 8 {
+		year, _ = strconv.Atoi(v[0:4])
+		v = v[4:]
+	} else {
+		// As for X12 YYMMDD, 00-69 fall in the 2000s; the century only
+		// matters for the February leap-day check.
+		yy, _ := strconv.Atoi(v[0:2])
+		if yy <= 69 {
+			year = 2000 + yy
+		} else {
+			year = 1900 + yy
+		}
+		v = v[2:]
+	}
+	month, _ := strconv.Atoi(v[0:2])
+	day, _ := strconv.Atoi(v[2:4])
+	if month < 1 || month > 12 {
+		return fmt.Sprintf("month %02d is out of range", month)
+	}
+	if maxDay := daysInMonth(year, month); day < 1 || day > maxDay {
+		return fmt.Sprintf("day %02d is out of range for month %02d (max %d)", day, month, maxDay)
+	}
+	return ""
+}
+
+// edifactTimeProblem explains why an HHMM time is not a real time of day, or
+// returns "" when it is one or is empty.
+func edifactTimeProblem(v string) string {
+	if v == "" {
+		return ""
+	}
+	if len(v) != 4 || !allDigits(v) {
+		return fmt.Sprintf("expected 4 digits, got %d character(s)", len(v))
+	}
+	hour, _ := strconv.Atoi(v[0:2])
+	minute, _ := strconv.Atoi(v[2:4])
+	if hour > 23 {
+		return fmt.Sprintf("hour %02d is out of range", hour)
+	}
+	if minute > 59 {
+		return fmt.Sprintf("minute %02d is out of range", minute)
+	}
+	return ""
 }
 
 func reportEdifactUnclosed(rep *Report, r record, header, trailer string) {

@@ -144,6 +144,7 @@ func TestCrossFormatAcknowledgmentReferences(t *testing.T) {
 		{"EL7010", "UCI.0085", "26", "interchange"},
 		{"EL7010", "UCF.0085", "26", "group reference"},
 		{"EL7010", "UCM.0085", "26", "message reference"},
+		{"EL7011", "UCI.0085", "12", "date or time"},
 		{"EL7007", "UCI.0085", "19", "decimal"},
 		{"EL7007", "UCI.0085", "20", "does not cover every"},
 		{"EL7008", "UCI.0085", "30", "functional groups and messages mixed"},

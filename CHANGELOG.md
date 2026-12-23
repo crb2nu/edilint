@@ -13,6 +13,11 @@ from its first tag.
 - A test fails the build if the `edilint` command links `net`, any `net/...`
   package or `crypto/tls`, enforcing the v1.0 "zero network" promise
   (`cmd/edilint/imports_test.go`).
+- `EL7011` (`edifact.datetime`, error) reports a UNB-4 date of preparation
+  that is not a real `YYMMDD` or `CCYYMMDD` date, or a time of preparation
+  that is not a real `HHMM` time, the EDIFACT counterpart of `EL3010`. An
+  empty date or time is not reported. Its CONTRL reference is `UCI.0085` code
+  `12`, invalid value (`edifact.go`, `rules.go`, `acks.go`).
 
 ### Fixed
 
