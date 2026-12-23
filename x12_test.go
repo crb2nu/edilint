@@ -454,3 +454,64 @@ func TestCaretIsEvaluatedUnlessDeclared(t *testing.T) {
 		}
 	})
 }
+
+// An outer envelope segment closes a transaction set left open, so the ST that
+// lost its SE is reported on its own line and a later SE cannot pair with it.
+func TestX12OuterEnvelopeClosesOpenST(t *testing.T) {
+	const (
+		gs1 = "GS*HP*NORTHGATEHEALTH*VALEMEDGROUP*20260115*1430*1*X*005010X221A1~\n"
+		gs2 = "GS*HP*NORTHGATEHEALTH*VALEMEDGROUP*20260115*1430*2*X*005010X221A1~\n"
+		st  = "ST*835*0001~\nBPR*I*100.00*C*ACH*CCP~\n"
+		se  = "SE*3*0001~\n"
+	)
+	isa1 := isa("000000001", "260115", "1430") + "\n"
+	isa2 := isa("000000002", "260115", "1430") + "\n"
+	type at struct {
+		record string
+		line   int
+	}
+	tests := []struct {
+		name     string
+		body     string
+		unclosed []at
+		seLine   int
+	}{
+		{"ISA", isa1 + gs1 + st + isa2 + gs1 + se + "GE*0*1~\nIEA*1*000000002~\n",
+			[]at{{"ISA", 1}, {"GS", 2}, {"ST", 3}}, 7},
+		{"IEA", isa1 + gs1 + st + "IEA*1*000000001~\n" + isa2 + gs1 + se + "GE*0*1~\nIEA*1*000000002~\n",
+			[]at{{"GS", 2}, {"ST", 3}}, 8},
+		{"GS", isa1 + gs1 + st + gs2 + se + "GE*0*2~\nIEA*2*000000001~\n",
+			[]at{{"GS", 2}, {"ST", 3}}, 6},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			data := []byte(tc.body)
+			rep := Lint("test", data, Options{})
+			var got []at
+			for _, f := range rep.Findings {
+				if f.Rule == RuleUnclosed {
+					got = append(got, at{f.Record, f.Line})
+				}
+			}
+			if !reflect.DeepEqual(got, tc.unclosed) {
+				t.Errorf("%s findings at %v, want %v", RuleUnclosed, got, tc.unclosed)
+			}
+			// The SE is unopened and nothing else: it is not compared with
+			// the ST that the outer segment already closed.
+			var onSE []string
+			for _, f := range rep.Findings {
+				if f.Line == tc.seLine {
+					onSE = append(onSE, f.Rule)
+				}
+			}
+			if !reflect.DeepEqual(onSE, []string{RuleUnopened}) {
+				t.Errorf("findings on the SE line = %v, want [%s]", onSE, RuleUnopened)
+			}
+			streamed, err := LintReader("stream", bytes.NewReader(data), Options{})
+			if err != nil {
+				t.Fatalf("LintReader: %v", err)
+			}
+			compareStreamReport(t, data, Options{}, streamed)
+		})
+	}
+}

@@ -363,3 +363,41 @@ func TestEdifactDuplicateControlReference(t *testing.T) {
 		})
 	}
 }
+
+// UNG closes a message left open, so the UNH that lost its UNT is reported on
+// its own line and a later UNT cannot pair with it.
+func TestEdifactUNGClosesOpenUNH(t *testing.T) {
+	data := []byte("UNB+UNOA:4+A+B+260115:1430+R1'\n" +
+		"UNG+ORDERS+A+B+260115:1430+G1+UN+D:96A'\n" +
+		"UNH+M1+ORDERS:D:96A:UN'\nBGM+220+PO1'\n" +
+		"UNG+ORDERS+A+B+260115:1430+G2+UN+D:96A'\n" +
+		"UNT+3+M1'\nUNE+0+G2'\nUNZ+2+R1'\n")
+	type at struct {
+		record string
+		line   int
+	}
+	mem := Lint("stream", data, Options{})
+	streamed, err := LintReader("stream", bytes.NewReader(data), Options{})
+	if err != nil {
+		t.Fatalf("LintReader: %v", err)
+	}
+	for api, rep := range map[string]*Report{"Lint": mem, "LintReader": streamed} {
+		var unclosed []at
+		var onUNT []string
+		for _, f := range rep.Findings {
+			if f.Rule == RuleEdifactUnclosed {
+				unclosed = append(unclosed, at{f.Record, f.Line})
+			}
+			if f.Line == 6 {
+				onUNT = append(onUNT, f.Rule)
+			}
+		}
+		if want := []at{{"UNG", 2}, {"UNH", 3}}; !reflect.DeepEqual(unclosed, want) {
+			t.Errorf("%s: %s findings at %v, want %v", api, RuleEdifactUnclosed, unclosed, want)
+		}
+		if want := []string{RuleEdifactUnopened}; !reflect.DeepEqual(onUNT, want) {
+			t.Errorf("%s: findings on the UNT line = %v, want %v", api, onUNT, want)
+		}
+	}
+	compareStreamReport(t, data, Options{}, streamed)
+}

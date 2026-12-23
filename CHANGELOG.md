@@ -14,6 +14,15 @@ from its first tag.
   package or `crypto/tls`, enforcing the v1.0 "zero network" promise
   (`cmd/edilint/imports_test.go`).
 
+### Fixed
+
+- An outer envelope segment now closes a transaction set or message left
+  open: X12 `ISA`, `IEA` and `GS` report an open `ST` as never closed by a
+  matching `SE`, and EDIFACT `UNG` does the same for an open `UNH`. The
+  finding sits on the header's own line, and a later `SE` or `UNT` is reported
+  as unopened instead of being compared with a header from another group or
+  interchange (`x12.go`, `edifact.go`).
+
 ## [0.8.0] - 2026-12-16
 
 ### Added

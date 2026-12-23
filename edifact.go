@@ -361,6 +361,10 @@ func checkEdifactEnvelope(s *source, rep *Report) {
 					Line:     r.Line, RecordNumber: r.Ordinal, Record: r.ID,
 				})
 			}
+			if unh.open {
+				reportEdifactUnclosed(rep, unh.rec, "UNH", "UNT")
+				unh = envelopeLevel{}
+			}
 			if ung.open {
 				reportEdifactUnclosed(rep, ung.rec, "UNG", "UNE")
 			}

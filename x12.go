@@ -53,12 +53,17 @@ func checkX12Envelope(s *source, opts Options, rep *Report) {
 
 		switch r.ID {
 		case "ISA":
+			// Report the inner levels first, as GE and the end of file do.
+			if st.open {
+				reportUnclosed(rep, st.rec, "ST", "SE")
+				st = envelopeLevel{}
+			}
 			if isa.open {
-				reportUnclosed(rep, isa.rec, "ISA", "IEA")
 				if gs.open {
 					reportUnclosed(rep, gs.rec, "GS", "GE")
 					gs = envelopeLevel{}
 				}
+				reportUnclosed(rep, isa.rec, "ISA", "IEA")
 			}
 			isa = envelopeLevel{open: true, rec: r, control: elem(f, 13)}
 			seenGS06 = newControlIndex()
@@ -69,6 +74,10 @@ func checkX12Envelope(s *source, opts Options, rep *Report) {
 			if !isa.open {
 				reportUnopened(rep, r, "IEA", "ISA")
 				continue
+			}
+			if st.open {
+				reportUnclosed(rep, st.rec, "ST", "SE")
+				st = envelopeLevel{}
 			}
 			if gs.open {
 				reportUnclosed(rep, gs.rec, "GS", "GE")
@@ -86,6 +95,10 @@ func checkX12Envelope(s *source, opts Options, rep *Report) {
 					Message:  "GS appears outside an ISA interchange",
 					Line:     r.Line, RecordNumber: r.Ordinal, Record: r.ID,
 				})
+			}
+			if st.open {
+				reportUnclosed(rep, st.rec, "ST", "SE")
+				st = envelopeLevel{}
 			}
 			if gs.open {
 				reportUnclosed(rep, gs.rec, "GS", "GE")
