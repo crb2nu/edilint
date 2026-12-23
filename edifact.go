@@ -600,8 +600,11 @@ func edifactDateProblem(v string) string {
 	if v == "" {
 		return ""
 	}
-	if (len(v) != 6 && len(v) != 8) || !allDigits(v) {
-		return fmt.Sprintf("expected 6 or 8 digits, got %d character(s)", len(v))
+	if !allDigits(v) {
+		return "contains non-digit characters"
+	}
+	if len(v) != 6 && len(v) != 8 {
+		return fmt.Sprintf("expected 6 or 8 digits, got %d", len(v))
 	}
 	var year int
 	if len(v) == 8 {
@@ -635,8 +638,11 @@ func edifactTimeProblem(v string) string {
 	if v == "" {
 		return ""
 	}
-	if len(v) != 4 || !allDigits(v) {
-		return fmt.Sprintf("expected 4 digits, got %d character(s)", len(v))
+	if !allDigits(v) {
+		return "contains non-digit characters"
+	}
+	if len(v) != 4 {
+		return fmt.Sprintf("expected 4 digits, got %d", len(v))
 	}
 	hour, _ := strconv.Atoi(v[0:2])
 	minute, _ := strconv.Atoi(v[2:4])
