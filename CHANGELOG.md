@@ -8,6 +8,12 @@ from its first tag.
 
 ## [Unreleased]
 
+### Added
+
+- A test fails the build if the `edilint` command links `net`, any `net/...`
+  package or `crypto/tls`, enforcing the v1.0 "zero network" promise
+  (`cmd/edilint/imports_test.go`).
+
 ## [0.8.0] - 2026-12-16
 
 ### Added
