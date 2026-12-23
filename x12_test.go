@@ -482,6 +482,11 @@ func TestX12OuterEnvelopeClosesOpenST(t *testing.T) {
 			[]at{{"GS", 2}, {"ST", 3}}, 8},
 		{"GS", isa1 + gs1 + st + gs2 + se + "GE*0*2~\nIEA*2*000000001~\n",
 			[]at{{"GS", 2}, {"ST", 3}}, 6},
+		// A stray ST between interchanges is closed by the next ISA, not left
+		// for an SE that arrives before any GS.
+		{"ISA after stray ST", isa1 + gs1 + "GE*0*1~\nIEA*1*000000001~\n" + st + isa2 + se +
+			"IEA*0*000000002~\n",
+			[]at{{"ST", 5}}, 8},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
