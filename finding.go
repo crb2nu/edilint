@@ -124,6 +124,7 @@ const (
 	RuleEdifactNesting          = "edifact.nesting"
 	RuleEdifactTrailing         = "edifact.trailing-data"
 	RuleEdifactDupReference     = "edifact.duplicate-control-reference"
+	RuleEdifactDateTime         = "edifact.datetime"
 )
 
 // Finding is a single defect located in an input file.

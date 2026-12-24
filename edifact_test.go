@@ -401,3 +401,61 @@ func TestEdifactUNGClosesOpenUNH(t *testing.T) {
 	}
 	compareStreamReport(t, data, Options{}, streamed)
 }
+
+func TestEdifactInterchangeDateTime(t *testing.T) {
+	tests := []struct {
+		name   string
+		s004   string
+		want   []string // Actual of each EL7011 finding, in order
+		reason string
+	}{
+		{"impossible date", "269932:1430", []string{"269932"}, "month 99"},
+		{"impossible day", "20260230:1430", []string{"20260230"}, "day 30 is out of range for month 02"},
+		{"impossible time", "260115:2599", []string{"2599"}, "hour 25"},
+		{"impossible minute", "260115:1260", []string{"1260"}, "minute 60"},
+		{"both impossible", "269932:2599", []string{"269932", "2599"}, ""},
+		{"wrong-length date", "26011:1430", []string{"26011"}, "expected 6 or 8 digits"},
+		{"non-digit time", "260115:14h3", []string{"14h3"}, "contains non-digit characters"},
+		{"non-digit date", "2601a5:1430", []string{"2601a5"}, "contains non-digit characters"},
+		{"wrong-length time", "260115:143", []string{"143"}, "expected 4 digits, got 3"},
+		{"valid 8-digit date", "20260115:1430", nil, ""},
+		{"valid 6-digit date", "260115:1430", nil, ""},
+		{"leap day", "20240229:0000", nil, ""},
+		{"YY leap day in 2000", "000229:2359", nil, ""},
+		{"empty element", "", nil, ""},
+		{"empty date", ":1430", nil, ""},
+		{"empty time", "260115:", nil, ""},
+		{"no time component", "260115", nil, ""},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			body := "UNB+UNOA:4+A+B+" + tc.s004 + "+R1'UNH+M1+ORDERS:D:96A:UN'BGM+220+1+9'UNT+3+M1'UNZ+1+R1'"
+			rep := Lint("dt.edi", []byte(body), Options{})
+			var got []string
+			for _, f := range rep.Findings {
+				if f.Rule != RuleEdifactDateTime {
+					t.Errorf("unexpected finding %s: %s", f.Rule, f.Message)
+					continue
+				}
+				if f.Record != "UNB" || f.Line != 1 || f.Severity != SeverityError {
+					t.Errorf("finding at %s line %d severity %s", f.Record, f.Line, f.Severity)
+				}
+				if tc.reason != "" && !strings.Contains(f.Message, tc.reason) {
+					t.Errorf("message %q lacks %q", f.Message, tc.reason)
+				}
+				got = append(got, f.Actual)
+			}
+			if !reflect.DeepEqual(got, tc.want) {
+				t.Errorf("EL7011 actuals = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestEdifactDateTimeUsesDeclaredComponentSeparator(t *testing.T) {
+	body := "UNA*+.? 'UNB+UNOA*4+A+B+261332*1430+R1'UNH+M1+ORDERS*D*96A*UN'BGM+220+1+9'UNT+3+M1'UNZ+1+R1'"
+	rep := Lint("dt.edi", []byte(body), Options{})
+	if n := countRule(rep, RuleEdifactDateTime); n != 1 || rep.Summary.Total != 1 {
+		t.Errorf("want one %s, got %v", RuleEdifactDateTime, ruleNames(rep))
+	}
+}

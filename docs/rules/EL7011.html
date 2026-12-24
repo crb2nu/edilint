@@ -1,0 +1,39 @@
+<!doctype html>
+
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="The UNB-4 date of preparation is not a real YYMMDD or CCYYMMDD date, or the time of preparation is not a real HHMM time.">
+  <title>EL7011 · edifact.datetime · edilint</title>
+  <link rel="canonical" href="https://crb2nu.github.io/edilint/rules/EL7011.html">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header><a href="../index.html">edilint / rule reference</a></header>
+<main>
+  <p class="eyebrow">edifact / error</p>
+  <h1>EL7011</h1>
+  <p class="rule-name"><code>edifact.datetime</code></p>
+  <p class="formats">Applies to: edifact</p>
+  <h2>What it catches and why it matters</h2>
+  <p>The UNB-4 date of preparation is not a real YYMMDD or CCYYMMDD date, or the time of preparation is not a real HHMM time.</p>
+  <h2>Failing example</h2>
+  <p>These synthetic fragments illustrate the defect; they are not complete interchange files. Backslash escapes name bytes such as <code>\r</code> (CR) and <code>\n</code> (LF).</p>
+  <pre>UNB&#43;UNOA:4&#43;SENDER&#43;RECEIVER&#43;269932:2599&#43;REF1&#39;  (month 99 and hour 25)</pre>
+  <h2>How to fix it</h2>
+  <p>Emit the date as YYMMDD or CCYYMMDD and the time as HHMM from a real clock reading. Correct the sending system rather than the file; the intended value cannot be recovered from an impossible one.</p>
+  <h2>False positives and limits</h2>
+  <p>An empty date or time is not reported. A six-digit date is read with 00-69 in the 2000s, which matters only for February 29 in a year ending 00.</p>
+  <h2>Acknowledgments and suppression</h2>
+  <pre class="prose">Related acknowledgment codes (apply only to the described defect):
+  CONTRL code 12 (UCI.0085): invalid value in the UNB date or time of preparation
+CONTRL references use syntax-error element 0085, not action element 0083. UCI, UCF and UCM report interchange, group and message service-segment errors respectively. A missing or unreadable header can prevent a valid CONTRL response. Truncation, orphaned envelopes and data outside an interchange have no single mapping here.
+Sources: https://service.gefeg.com/jwg1/Archive/v3/mt/m01.htm https://service.gefeg.com/jwg1/Archive/cl/v3/21a/cl16.htm
+Suppress the rule with --disable EL7011, or list it under &#34;disable&#34; in .edilint.yml. To accept the occurrences a file already has without suppressing the rule, record them with --write-baseline and run with --baseline.
+Reference: https://crb2nu.github.io/edilint/rules/EL7011.html</pre>
+  <p><a href="../index.html#rules">All rules</a> · <a href="https://github.com/crb2nu/edilint#configuration-file">Configuration</a></p>
+</main>
+<footer>Envelope and file hygiene checks. No implementation-guide validation.</footer>
+</body>
+</html>

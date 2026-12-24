@@ -1,6 +1,6 @@
 package rulesdoc
 
-// edifactDetails covers EL7001-EL7010.
+// edifactDetails covers EL7001-EL7011.
 func edifactDetails() map[string]ruleDetail {
 	return map[string]ruleDetail{
 		"EL7001": {
@@ -68,6 +68,12 @@ func edifactDetails() map[string]ruleDetail {
 			fix:      "Have the sending system assign a fresh reference to every interchange, group and message, and keep the trailer reference matched to its header.",
 			suppress: "A sender that restarts UNH-1 at 1 in every interchange or group is valid and is not reported, because the scope ends at the enclosing interchange or group. Within one scope there is no safe case.",
 			example:  edifactExample(una, unb, unh, bgm, unt, unh, "BGM+220+NG77002+9'", unt, "UNZ+2+NG260002'"),
+		},
+		"EL7011": {
+			catches:  "A UNB-4 date or time of preparation that cannot exist: a date that is not six digits (YYMMDD) or eight (CCYYMMDD), or names a month or day the calendar does not have, and a time that is not four digits (HHMM) or names an hour past 23 or a minute past 59. Receivers that file or deduplicate interchanges by date reject the header (CONTRL code 12, invalid value). The date and time are checked separately, so a header can carry one finding for each. An empty date or time is not reported by this rule.",
+			fix:      "Correct the clock or the date formatting in the sending system and resend. The intended value cannot be derived from an impossible one, so edilint does not rewrite it.",
+			suppress: "There is no safe case. A six-digit date is read with 00-69 in the 2000s, which only decides whether February 29 exists.",
+			example:  edifactExample(una, "UNB+UNOA:4+NORTHGATEHEALTH+VALEMEDGROUP+269932:1430+NG260002'", unh, bgm, unt, unz),
 		},
 	}
 }

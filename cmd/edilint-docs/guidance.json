@@ -253,5 +253,10 @@
     "example": "UNH+1+ORDERS:D:96A:UN'...UNT+3+1'UNH+1+ORDERS:D:96A:UN'  (UNH-1 repeated in one interchange)",
     "fix": "Assign a fresh UNB-5 per interchange in the file, UNG-5 per group in the interchange, and UNH-1 per message in the group or interchange.",
     "false_positives": "Restarting UNH-1 per interchange or per group is valid and is not reported. Concatenating two copies of the same interchange into one file does repeat UNB-5; send them as separate files if that is intended."
+  },
+  "EL7011": {
+    "example": "UNB+UNOA:4+SENDER+RECEIVER+269932:2599+REF1'  (month 99 and hour 25)",
+    "fix": "Emit the date as YYMMDD or CCYYMMDD and the time as HHMM from a real clock reading. Correct the sending system rather than the file; the intended value cannot be recovered from an impossible one.",
+    "false_positives": "An empty date or time is not reported. A six-digit date is read with 00-69 in the 2000s, which matters only for February 29 in a year ending 00."
   }
 }
