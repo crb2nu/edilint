@@ -8,6 +8,8 @@ from its first tag.
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-24
+
 ### Added
 
 - A test fails the build if the `edilint` command links `net`, any `net/...`
