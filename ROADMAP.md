@@ -1,6 +1,6 @@
 # edilint Roadmap — swarm spec (2026-08-01)
 
-> Last Updated: 2026-12-16
+> Last Updated: 2026-12-24
 > Tier: 1 (see workspace AGENTS.md "Portfolio Tiers")
 > Tracking: [open issues](https://github.com/crb2nu/edilint/issues) — none on 2026-10-31; the Now list below is the backlog. Mills reads only GitLab issues on libs/edilint labeled `mills-eligible`, never GitHub.
 
@@ -13,6 +13,8 @@ and are non-negotiable.
 The latest published release is `v0.8.0` (2026-12-16, America/New_York).
 Install with `go install github.com/crb2nu/edilint/cmd/edilint@v0.8.0`, or use
 its [release archives](https://github.com/crb2nu/edilint/releases/tag/v0.8.0).
+`v0.9.0` is prepared on main (CHANGELOG dated 2026-12-24) and is published
+when its tag is pushed.
 
 On 2026-11-03 `.gitlab-ci.yml` gained its first `workflow:` block (GitLab
 !38): push pipelines on Mills' `mills-mq/` train refs are refused, so a
@@ -90,6 +92,17 @@ longer gets a false `EL3009` (GitLab !61, `183a6a21`, 2026-12-14), and an
 CHANGELOG section, moved every README version pin to `v0.8.0` and updated
 this status. The tag and the publication checks follow
 [Releasing](docs/releasing.md).
+
+Version `v0.9.0` adds the EDIFACT rule `EL7011` for a UNB-4 date or time of
+preparation that is not a real date or time, the counterpart of `EL3010`
+(GitLab !68, `2c5b996b`, 2026-12-24). An outer envelope segment now closes
+a transaction set or message left open: X12 `ISA`, `IEA` and `GS` report an
+open `ST`, and EDIFACT `UNG` reports an open `UNH` (GitLab !67, `da190e1d`,
+2026-12-23). A test fails the build if the `edilint` command links a network
+package (GitLab !66, `4d35cfad`, 2026-12-23). The `chore(release): prepare
+v0.9.0` merge request dated the CHANGELOG section, moved every README
+version pin to `v0.9.0` and updated this status. The tag and the publication
+checks follow [Releasing](docs/releasing.md).
 
 `git log` records merged workstreams B (rule system foundation), A (HL7v2 batch
 and EDIFACT envelope coverage), C (SARIF, JUnit, and GitHub annotation outputs),
@@ -539,6 +552,17 @@ landed as GitLab !54.
   `ghcr.io/crb2nu/edilint:0.8.0` carries linux/amd64 and linux/arm64; the
   tag's `action-smoke` run 49851620038 is green; the tap cask is at 0.8.0;
   and the Go proxy lists v0.8.0.
+- [x] **Three rows through the Mills lane for `v0.9.0`** (2026-12-23 and
+  2026-12-24, UTC), recorded in the 0.9.0 CHANGELOG: GitLab !66 (`4d35cfad`,
+  `bl-edilint-cli-no-network-imports-202612`): a test fails the build if the
+  CLI links a network package. !67 (`da190e1d`,
+  `bl-edilint-outer-envelope-closes-open-st-unh-202612`): an outer envelope
+  segment closes an open `ST` or `UNH`. !68 (`2c5b996b`,
+  `bl-edilint-edifact-unb-datetime-el7011-202612`): the new rule `EL7011`.
+- [ ] **Push the annotated `v0.9.0` tag to `origin` per `docs/releasing.md`**
+  — maintainer's instruction required. The `chore(release): prepare v0.9.0`
+  merge request dates the CHANGELOG section 2026-12-24; if the tag is pushed
+  on a later day, move that date first.
 - [ ] **v1.0 exit evidence** — a listing on awesome-edi, one factual
   announcement (the field guide is a long-form post on flexinfer.ai; whether
   it counts is the maintainer's call), and one documented pre-send catch.
