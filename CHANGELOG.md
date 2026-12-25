@@ -8,6 +8,12 @@ from its first tag.
 
 ## [Unreleased]
 
+### Fixed
+
+- `edilint fix` no longer rewrites an SE01 or BTS-1 that lint reports as
+  unopened: the recount walkers now close an open ST at ISA, IEA and GS, and
+  an open BHS at FHS, as the lint walkers do (`fix.go`).
+
 ## [0.9.0] - 2026-12-24
 
 ### Added
