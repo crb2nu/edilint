@@ -13,6 +13,10 @@ from its first tag.
 - `edilint fix` no longer rewrites an SE01 or BTS-1 that lint reports as
   unopened: the recount walkers now close an open ST at ISA, IEA and GS, and
   an open BHS at FHS, as the lint walkers do (`fix.go`).
+- An `ISA` now closes a `GS` left open between interchanges, and a `UNB` closes
+  a `UNH` or `UNG` left open between interchanges, inner level first, so a later
+  `GE`, `UNT` or `UNE` is reported as unopened instead of being compared with a
+  header from another interchange (`x12.go`, `edifact.go`).
 
 ## [0.9.0] - 2026-12-24
 

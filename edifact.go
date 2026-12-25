@@ -304,16 +304,19 @@ func checkEdifactEnvelope(s *source, rep *Report) {
 
 		switch r.ID {
 		case "UNB":
+			// Report the inner levels first, as UNZ does. A UNH or UNG left
+			// open between interchanges is closed too, so a later UNT or UNE
+			// cannot pair with it.
+			if unh.open {
+				reportEdifactUnclosed(rep, unh.rec, "UNH", "UNT")
+				unh = envelopeLevel{}
+			}
+			if ung.open {
+				reportEdifactUnclosed(rep, ung.rec, "UNG", "UNE")
+				ung = envelopeLevel{}
+			}
 			if unb.open {
 				reportEdifactUnclosed(rep, unb.rec, "UNB", "UNZ")
-				if ung.open {
-					reportEdifactUnclosed(rep, ung.rec, "UNG", "UNE")
-					ung = envelopeLevel{}
-				}
-				if unh.open {
-					reportEdifactUnclosed(rep, unh.rec, "UNH", "UNT")
-					unh = envelopeLevel{}
-				}
 			}
 			unb = envelopeLevel{open: true, rec: r, control: elem(f, 5)}
 			seenUNG, seenUNH = newControlIndex(), newControlIndex()

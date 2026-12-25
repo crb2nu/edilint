@@ -520,3 +520,67 @@ func TestX12OuterEnvelopeClosesOpenST(t *testing.T) {
 		})
 	}
 }
+
+// An ISA closes a functional group left open between interchanges, so a later
+// GE is reported as unopened rather than paired with a GS from before the ISA.
+func TestX12ISAClosesStrayGS(t *testing.T) {
+	const (
+		gs1 = "GS*HP*NORTHGATEHEALTH*VALEMEDGROUP*20260115*1430*1*X*005010X221A1~\n"
+		gs2 = "GS*HP*NORTHGATEHEALTH*VALEMEDGROUP*20260115*1430*2*X*005010X221A1~\n"
+		st  = "ST*835*0001~\nBPR*I*100.00*C*ACH*CCP~\n"
+		se  = "SE*3*0001~\n"
+	)
+	first := isa("000000001", "260115", "1430") + "\n" + gs1 + "GE*0*1~\nIEA*1*000000001~\n"
+	isa2 := isa("000000002", "260115", "1430") + "\n"
+	type at struct {
+		record string
+		line   int
+	}
+	tests := []struct {
+		name     string
+		body     string
+		unclosed []at
+		stLine   int // the second interchange's ST, outside any GS
+		geLine   int
+	}{
+		{"stray GS", first + gs2 + isa2 + st + se + "GE*1*2~\nIEA*0*000000002~\n",
+			[]at{{"GS", 5}}, 7, 10},
+		{"stray GS with an open ST", first + gs2 + st + isa2 + st + se + "GE*1*2~\nIEA*0*000000002~\n",
+			[]at{{"GS", 5}, {"ST", 6}}, 9, 12},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			data := []byte(tc.body)
+			rep := Lint("test", data, Options{})
+			var got []at
+			for _, f := range rep.Findings {
+				if f.Rule == RuleUnclosed {
+					got = append(got, at{f.Record, f.Line})
+				}
+			}
+			if !reflect.DeepEqual(got, tc.unclosed) {
+				t.Errorf("%s findings at %v, want %v", RuleUnclosed, got, tc.unclosed)
+			}
+			var onST, onGE []string
+			for _, f := range rep.Findings {
+				switch f.Line {
+				case tc.stLine:
+					onST = append(onST, f.Rule)
+				case tc.geLine:
+					onGE = append(onGE, f.Rule)
+				}
+			}
+			if !reflect.DeepEqual(onST, []string{RuleEnvelopeNesting}) {
+				t.Errorf("findings on the second ST line = %v, want [%s]", onST, RuleEnvelopeNesting)
+			}
+			if !reflect.DeepEqual(onGE, []string{RuleUnopened}) {
+				t.Errorf("findings on the GE line = %v, want [%s]", onGE, RuleUnopened)
+			}
+			streamed, err := LintReader("stream", bytes.NewReader(data), Options{})
+			if err != nil {
+				t.Fatalf("LintReader: %v", err)
+			}
+			compareStreamReport(t, data, Options{}, streamed)
+		})
+	}
+}

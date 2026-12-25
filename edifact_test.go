@@ -402,6 +402,70 @@ func TestEdifactUNGClosesOpenUNH(t *testing.T) {
 	compareStreamReport(t, data, Options{}, streamed)
 }
 
+// UNB closes a message or group left open between interchanges, so a later UNT
+// or UNE is reported as unopened rather than paired with a header from before
+// the UNB.
+func TestEdifactUNBClosesStrayEnvelopes(t *testing.T) {
+	const (
+		unb2 = "UNB+UNOA:4+A+B+260115:1430+R2'\n"
+		msg  = "UNH+M2+ORDERS:D:96A:UN'\nBGM+220+PO2'\n"
+	)
+	type at struct {
+		record string
+		line   int
+	}
+	tests := []struct {
+		name     string
+		body     string
+		unclosed []at
+		trailer  int // the UNT or UNE line
+	}{
+		{"stray UNH",
+			"UNB+UNOA:4+A+B+260115:1430+R1'\nUNH+M1+ORDERS:D:96A:UN'\nBGM+220+PO1'\nUNT+3+M1'\nUNZ+1+R1'\n" +
+				msg + unb2 + "UNT+3+M2'\nUNZ+0+R2'\n",
+			[]at{{"UNH", 6}}, 9},
+		{"stray UNG",
+			"UNB+UNOA:4+A+B+260115:1430+R1'\nUNG+ORDERS+A+B+260115:1430+G1+UN+D:96A'\n" +
+				"UNH+M1+ORDERS:D:96A:UN'\nBGM+220+PO1'\nUNT+3+M1'\nUNE+1+G1'\nUNZ+1+R1'\n" +
+				"UNG+ORDERS+A+B+260115:1430+G2+UN+D:96A'\n" + unb2 +
+				msg + "UNT+3+M2'\nUNE+1+G2'\nUNZ+1+R2'\n",
+			[]at{{"UNG", 8}}, 13},
+		{"stray UNG with an open UNH",
+			"UNB+UNOA:4+A+B+260115:1430+R1'\nUNH+M1+ORDERS:D:96A:UN'\nBGM+220+PO1'\nUNT+3+M1'\nUNZ+1+R1'\n" +
+				"UNG+ORDERS+A+B+260115:1430+G2+UN+D:96A'\n" + msg + unb2 + "UNT+3+M2'\nUNZ+0+R2'\n",
+			[]at{{"UNG", 6}, {"UNH", 7}}, 10},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			data := []byte(tc.body)
+			mem := Lint("stream", data, Options{})
+			streamed, err := LintReader("stream", bytes.NewReader(data), Options{})
+			if err != nil {
+				t.Fatalf("LintReader: %v", err)
+			}
+			for api, rep := range map[string]*Report{"Lint": mem, "LintReader": streamed} {
+				var unclosed []at
+				var onTrailer []string
+				for _, f := range rep.Findings {
+					if f.Rule == RuleEdifactUnclosed {
+						unclosed = append(unclosed, at{f.Record, f.Line})
+					}
+					if f.Line == tc.trailer {
+						onTrailer = append(onTrailer, f.Rule)
+					}
+				}
+				if !reflect.DeepEqual(unclosed, tc.unclosed) {
+					t.Errorf("%s: %s findings at %v, want %v", api, RuleEdifactUnclosed, unclosed, tc.unclosed)
+				}
+				if want := []string{RuleEdifactUnopened}; !reflect.DeepEqual(onTrailer, want) {
+					t.Errorf("%s: findings on the trailer line = %v, want %v", api, onTrailer, want)
+				}
+			}
+			compareStreamReport(t, data, Options{}, streamed)
+		})
+	}
+}
+
 func TestEdifactInterchangeDateTime(t *testing.T) {
 	tests := []struct {
 		name   string
