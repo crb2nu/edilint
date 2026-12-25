@@ -331,6 +331,7 @@ func x12EnvelopeFixes(s *source) []edit {
 			if gs.open {
 				gs = envelopeLevel{}
 			}
+			st = envelopeLevel{}
 			isa = envelopeLevel{open: true}
 			edits = append(edits, timePadFix(s, r, "ISA10", 10)...)
 
@@ -339,12 +340,14 @@ func x12EnvelopeFixes(s *source) []edit {
 				continue
 			}
 			gs = envelopeLevel{}
+			st = envelopeLevel{}
 			edits = append(edits, recountFix(s, r, RuleInterchangeCount, "IEA01", 1,
 				elem(f, 1), isa.children, true)...)
 			isa.open = false
 
 		case "GS":
 			isa.children++
+			st = envelopeLevel{}
 			gs = envelopeLevel{open: true}
 			edits = append(edits, timePadFix(s, r, "GS05", 5)...)
 
@@ -393,6 +396,7 @@ func hl7BatchFixes(s *source) []edit {
 
 		switch r.ID {
 		case "FHS":
+			bhs = envelopeLevel{}
 			fhs = envelopeLevel{open: true}
 			batches = 0
 

@@ -396,3 +396,74 @@ func TestFixStripsEveryLeadingBOMAtOnce(t *testing.T) {
 		}
 	}
 }
+
+// An outer envelope segment closes an open transaction set or batch in the
+// recount walkers just as it does in lint, so Fix never rewrites a trailer
+// that lint reports as unopened, and every count repair it does make matches
+// a lint finding.
+func TestFixRecountFollowsEnvelopeCloses(t *testing.T) {
+	const (
+		gs1 = "GS*HP*NORTHGATEHEALTH*VALEMEDGROUP*20260115*1430*1*X*005010X221A1~\n"
+		gs2 = "GS*HP*NORTHGATEHEALTH*VALEMEDGROUP*20260115*1430*2*X*005010X221A1~\n"
+		st  = "ST*835*0001~\nBPR*I*100.00*C*ACH*CCP~\n"
+		se  = "SE*3*0001~\n"
+
+		fhs = "FHS|^~\\&|A|B|C|D|20260115143000\n"
+		bhs = "BHS|^~\\&|A|B|C|D|20260115143000\n"
+		msh = "MSH|^~\\&|A|B|C|D|20260115143000||ADT^A08|1|P|2.5.1\n"
+	)
+	isa1 := isa("000000001", "260115", "1430") + "\n"
+	isa2 := isa("000000002", "260115", "1430") + "\n"
+	countRules := map[string]bool{
+		RuleSegmentCount:      true,
+		RuleBatchMessageCount: true,
+	}
+	tests := []struct {
+		name string
+		body string
+		// want is the repaired body; empty means Fix leaves the body alone.
+		want string
+	}{
+		{name: "ISA closes an open ST",
+			body: isa1 + gs1 + st + isa2 + gs1 + se + "GE*0*1~\nIEA*1*000000002~\n"},
+		{name: "IEA closes an open ST",
+			body: isa1 + gs1 + st + "IEA*1*000000001~\n" + isa2 + gs1 + se + "GE*0*1~\nIEA*1*000000002~\n"},
+		{name: "GS closes an open ST",
+			body: isa1 + gs1 + st + gs2 + se + "GE*0*2~\nIEA*2*000000001~\n"},
+		{name: "ISA closes a stray ST between interchanges",
+			body: isa1 + gs1 + "GE*0*1~\nIEA*1*000000001~\n" + st + isa2 + se + "IEA*0*000000002~\n"},
+		{name: "FHS closes an open BHS",
+			body: fhs + bhs + msh + fhs + "BTS|2\n"},
+		{name: "a plain SE01 miscount is still repaired",
+			body: interchange("ST*835*0001~", "BPR*I*100.00*C*ACH*CCP~", "SE*9*0001~"),
+			want: interchange("ST*835*0001~", "BPR*I*100.00*C*ACH*CCP~", "SE*3*0001~")},
+		{name: "a plain BTS-1 miscount is still repaired",
+			body: fhs + bhs + msh + "BTS|2\nFTS|1\n",
+			want: fhs + bhs + msh + "BTS|1\nFTS|1\n"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			want := tc.want
+			if want == "" {
+				want = tc.body
+			}
+			out, repairs := Fix([]byte(tc.body), FixOptions{})
+			if string(out) != want {
+				t.Errorf("Fix output:\n%q\nwant:\n%q", out, want)
+			}
+
+			linted := map[string]bool{}
+			for _, f := range Lint("test", []byte(tc.body), Options{}).Findings {
+				linted[f.Rule] = true
+			}
+			for _, r := range repairs {
+				if tc.want == "" && countRules[r.Rule] {
+					t.Errorf("unexpected %s repair at line %d: %s", r.ID, r.Line, r.Message)
+				}
+				if countRules[r.Rule] && !linted[r.Rule] {
+					t.Errorf("%s repair at line %d has no matching lint finding", r.ID, r.Line)
+				}
+			}
+		})
+	}
+}
