@@ -58,11 +58,13 @@ func checkX12Envelope(s *source, opts Options, rep *Report) {
 				reportUnclosed(rep, st.rec, "ST", "SE")
 				st = envelopeLevel{}
 			}
+			// A GS left open between interchanges is closed here too, so a
+			// later GE cannot pair with it.
+			if gs.open {
+				reportUnclosed(rep, gs.rec, "GS", "GE")
+				gs = envelopeLevel{}
+			}
 			if isa.open {
-				if gs.open {
-					reportUnclosed(rep, gs.rec, "GS", "GE")
-					gs = envelopeLevel{}
-				}
 				reportUnclosed(rep, isa.rec, "ISA", "IEA")
 			}
 			isa = envelopeLevel{open: true, rec: r, control: elem(f, 13)}
